@@ -507,3 +507,46 @@ li span {
     padding-inline: 38px;
   }
 }
+
+@media (min-width: 801px) {
+  main.playing {
+    padding-block: 12px 62px;
+  }
+  .playing > .sound,
+  .playing > .help {
+    top: auto;
+    bottom: 12px;
+  }
+  .playing > .help {
+    position: absolute;
+    right: 68px;
+    height: 42px;
+    margin: 0;
+    border: 1px solid #f6ca7c99;
+    border-radius: 24px;
+    background: #460504cd;
+  }
+  .table h1 {
+    font-size: clamp(28px, 5vh, 54px);
+  }
+  .slot button {
+    --step: 18cqw;
+    aspect-ratio: 100 / 222;
+  }
+}
+
+@media (min-width: 801px) and (max-height: 780px) {
+  .table > .kicker {
+    margin-bottom: 4px;
+  }
+  .table p {
+    font-size: 15px;
+  }
+  .slot {
+    font-size: 17px;
+  }
+  .slot button {
+    width: clamp(52px, calc(20vh - 64px), 11vh);
+    margin-bottom: 6px;
+  }
+}

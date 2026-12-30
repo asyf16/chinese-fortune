@@ -82,11 +82,15 @@ function LuckyMonth({
       onCancel={(event) => event.preventDefault()}
     >
       <div className="kicker" aria-hidden="true">
-        <span className="medal">{rank}</span>
+        <span className="medal">{game.ended ? '福' : rank}</span>
       </div>
-      <h2 id="lucky-title">{month} is lucky!</h2>
+      <h2 id="lucky-title">{game.ended ? 'Game Over' : `${month} is lucky!`}</h2>
       <p id="lucky-rank">
-        Your <strong>{luckRanks[rank - 1]}</strong> month of the year
+        {game.ended ? (
+          'Your fortune is completed'
+        ) : (
+          <>Your <strong>{luckRanks[rank - 1]}</strong> month of the year</>
+        )}
       </p>
       <button className="primary" onClick={onContinue}>
         {game.ended ? 'See My Fortune' : 'Keep Drawing'}
