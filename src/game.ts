@@ -134,8 +134,9 @@ export function fortune(count: number) {
 
 // January always closes the reading, so its position also records the lucky count.
 export function readRanking(hash: string) {
-  if (!/^#fortune=[0-9ab]{12}$/.test(hash)) return
-  const order = [...hash.slice(9)].map((value) => parseInt(value, 12))
+  const [ranking] = hash.split('&')
+  if (!/^#fortune=[0-9ab]{12}$/.test(ranking)) return
+  const order = [...ranking.slice(9)].map((value) => parseInt(value, 12))
   if (new Set(order).size === months.length) return order
 }
 
@@ -143,8 +144,20 @@ export function fortuneHash(order: number[]) {
   return '#fortune=' + order.map((month) => month.toString(12)).join('')
 }
 
-export function fortuneUrl(order: number[]) {
-  return 'https://www.twelvemonths.space/' + fortuneHash(order)
+export const nameLimit = 28
+
+export function readName(hash: string) {
+  const value = new URLSearchParams(hash.slice(1)).get('name') ?? ''
+  return value.replace(/[\r\n]/g, ' ').trim().slice(0, nameLimit)
+}
+
+export function fortuneUrl(order: number[], name = '') {
+  const url = 'https://www.twelvemonths.space/' + fortuneHash(order)
+  return name.trim() ? url + '&' + new URLSearchParams({ name: name.trim() }) : url
+}
+
+export function namedTitle(name: string) {
+  return name.trim() ? name.trim() + '’s Fortune' : ''
 }
 
 export function monthLabel(index: number, count: number) {

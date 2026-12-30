@@ -7,6 +7,8 @@ import {
   months,
   ranking,
   readRanking,
+  readName,
+  namedTitle,
   monthLabel,
   ranks,
   shuffle,
@@ -274,12 +276,15 @@ function Board({
 }
 
 function Recap({ order, reset }: { order: number[]; reset: () => void }) {
+  const [name, setName] = useState(() => readName(location.hash))
   const [sharing, setSharing] = useState(false)
   const count = order.indexOf(0) + 1
   const { title, text } = fortune(count)
   return (
     <section className="summary">
-      <div className="kicker">Your year ahead</div>
+      <div className="kicker">
+        {namedTitle(name) ? <span className="shared-name">{namedTitle(name)}</span> : 'Your year ahead'}
+      </div>
       <h1>{title}</h1>
       <p>{text}</p>
       <h2>You will experience {count} of 12 lucky months</h2>
@@ -315,7 +320,7 @@ function Recap({ order, reset }: { order: number[]; reset: () => void }) {
         </button>
       </div>
       {sharing && (
-        <ShareFortune order={order} close={() => setSharing(false)} />
+        <ShareFortune name={name} setName={setName} order={order} close={() => setSharing(false)} />
       )}
     </section>
   )
@@ -400,6 +405,7 @@ function App() {
         </section>
       ) : stage === 'recap' ? (
         <Recap
+          key={location.hash}
           order={result!}
           reset={() => {
             if (readRanking(location.hash))

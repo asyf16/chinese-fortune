@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { fortune, fortuneUrl, monthLabel, months } from './game'
+import { fortune, fortuneUrl, monthLabel, months, namedTitle, nameLimit } from './game'
 
 // Render a portrait keepsake independent of the screen size or browser controls.
-async function renderFortune(order: number[]) {
+async function renderFortune(order: number[], heading: string) {
   const count = order.indexOf(0) + 1
   const { title, text } = fortune(count)
   const canvas = document.createElement('canvas')
@@ -26,8 +26,8 @@ async function renderFortune(order: number[]) {
   const cream = '#fff1d7'
   ctx.textAlign = 'center'
   ctx.fillStyle = gold
-  ctx.font = '32px Georgia'
-  ctx.fillText('✦   TWELVE MONTHS OF FORTUNE   ✦', 540, 144)
+  ctx.font = heading ? 'bold 50px Georgia' : '32px Georgia'
+  ctx.fillText(`✦   ${heading || 'TWELVE MONTHS OF FORTUNE'}   ✦`, 540, 144, 840)
   ctx.font = 'bold 84px Georgia'
   ctx.fillText(title, 540, 272)
   ctx.fillStyle = cream
@@ -68,42 +68,54 @@ async function renderFortune(order: number[]) {
   return new File([bytes], 'twelve-months-of-fortune.png', { type: 'image/png' })
 }
 
-const images = new WeakMap<number[], Promise<File>>()
+const images = new WeakMap<number[], { heading: string; file: File }>()
 
 export default function ShareFortune({
   order,
+  name,
+  setName,
   close,
 }: {
   order: number[]
+  name: string
+  setName: (name: string) => void
   close: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [image, setImage] = useState<File>()
+  const heading = namedTitle(name)
+  const [preview, setPreview] = useState(() => images.get(order))
+  const image = preview?.heading === heading ? preview.file : undefined
   const [message, setMessage] = useState('')
   const [manual, setManual] = useState(false)
-  const url = fortuneUrl(order)
+  const url = fortuneUrl(order, name)
   const fileShare = image && navigator.canShare?.({ files: [image] })
 
   useEffect(() => {
     const modal = dialog.current!
     modal.showModal()
+    return () => modal.close()
+  }, [])
+
+  useEffect(() => {
+    if (image) return
     let active = true
-    const preview = images.get(order) ?? renderFortune(order)
-    images.set(order, preview)
-    preview
-      .then((file) => {
-        if (active) setImage(file)
-      })
-      .catch(() => {
-        images.delete(order)
-        if (active)
-          setMessage('Image unavailable. You can still copy your link.')
-      })
+    // Wait for typing to pause before rendering a new full-size PNG.
+    const timer = setTimeout(async () => {
+      try {
+        const file = await renderFortune(order, heading)
+        if (!active) return
+        const result = { heading, file }
+        images.set(order, result)
+        setPreview(result)
+      } catch {
+        if (active) setMessage('Image unavailable. You can still copy your link.')
+      }
+    }, 180)
     return () => {
       active = false
-      modal.close()
+      clearTimeout(timer)
     }
-  }, [order])
+  }, [order, heading, image])
 
   function save() {
     if (!image) return
@@ -127,7 +139,7 @@ export default function ShareFortune({
   async function share() {
     try {
       if (image && fileShare) await navigator.share({ files: [image] })
-      else await navigator.share({ title: 'Twelve Months of Fortune', url })
+      else await navigator.share({ title: heading || 'Twelve Months of Fortune', url })
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return
       setMessage(
@@ -145,6 +157,21 @@ export default function ShareFortune({
     >
       <div className="kicker">福</div>
       <h2 id="share-title">Share your fortune</h2>
+      <label className="name-field">
+        Your name (optional)
+        <input
+          autoComplete="off"
+          maxLength={nameLimit}
+          value={name}
+          placeholder="Aurora"
+          onChange={event => {
+            setName(event.target.value)
+            setMessage('')
+            setManual(false)
+          }}
+        />
+      </label>
+      <p className="name-preview">{heading || 'Your name will appear on the image and shared link.'}</p>
       <button
         className="primary"
         disabled={!image}

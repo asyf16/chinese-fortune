@@ -121,3 +121,15 @@ test('each draw takes the back card and places its actual suit at the front', ()
     game = next
   }
 })
+
+test('personalized links keep the order and safely encode names', async () => {
+  const { fortuneUrl, readName, readRanking, namedTitle } = await import('../src/game.ts')
+  const order = Array.from({length: 12}, (_, i) => i)
+  for (const name of ['Aurora', '林 & 王', 'Renée + #1', '']) {
+    const {hash} = new URL(fortuneUrl(order, ' ' + name + ' '))
+    assert.deepEqual(readRanking(hash), order)
+    assert.equal(readName(hash), name)
+  }
+  assert.equal(namedTitle(' Aurora '), 'Aurora’s Fortune')
+  assert.equal(fortuneUrl(order, '  '), fortuneUrl(order))
+})

@@ -172,10 +172,28 @@
 }
 @media (max-width: 700px) {
   .intro h1 {
-    font-size: min(12vw, 7vh, 62px);
+    font-size: min(11vw, 6.25svh, 58px);
   }
   .intro h1 span {
     display: block;
+  }
+  .display {
+    --size: min(41vw, 22svh);
+    margin: 2svh auto;
+  }
+}
+@media (max-width: 700px) and (max-height: 760px) {
+  main:has(.intro) {
+    padding-block: 16px;
+  }
+  .intro + .help {
+    margin-top: 12px;
+  }
+  .display {
+    --size: min(41vw, 19.5svh);
+  }
+  .intro .actions:has(.secondary) button {
+    font-size: 17px;
   }
 }
 .table h1,
@@ -420,9 +438,6 @@ li span {
     max-width: 300px;
     margin: 6px auto;
   }
-  .display {
-    margin: 3vh auto;
-  }
 }
 .display i:nth-child(8n + 2) {
   display: none;
@@ -574,5 +589,47 @@ li span {
   .slot button {
     width: clamp(52px, calc(20vh - 64px), 11vh);
     margin-bottom: 6px;
+  }
+}
+
+.shared-name, .name-preview {
+  text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  font: 22px Georgia, serif;
+  color: #ffdf94;
+}
+.name-field {
+  display: block;
+  max-width: 270px;
+  margin: auto;
+  font: 14px system-ui, sans-serif;
+  text-align: left;
+}
+.share .name-field input {
+  display: block;
+  margin-top: 7px;
+  width: 100%;
+  padding: 11px 14px;
+  font: 16px system-ui, sans-serif;
+  color: #fff0cb;
+  border: 1px solid #d7a659;
+  border-radius: 9px;
+  background: #3d0007bf;
+}
+.name-field input::placeholder { color: #e5b899; }
+.name-field input:focus { outline: 2px solid #ffe1a1; }
+.share .name-preview { margin: 12px auto 18px; }
+.share .name-field:has(:placeholder-shown) + .name-preview {
+  font: 13px/1.4 system-ui, sans-serif;
+}
+
+@media (max-width: 360px) {
+  .intro .actions:has(.secondary) .secondary {
+    padding-inline: 14px;
+  }
+  .intro .kicker::before,
+  .intro .kicker::after {
+    width: 34px;
   }
 }
