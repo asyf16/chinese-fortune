@@ -123,7 +123,7 @@ function LuckyMonth({
           zh ? (
             '你的新年运势已揭晓'
           ) : (
-            'The fourth ace has turned up.'
+            'You have drawn the last ace.'
           )
         ) : zh ? (
           rank === 1 ? (
