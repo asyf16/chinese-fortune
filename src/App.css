@@ -189,6 +189,34 @@
   text-transform: uppercase;
   letter-spacing: 0.2em;
 }
+.reading-progress strong {
+  color: #ffdc83;
+}
+.game-tip {
+  position: absolute;
+  bottom: 12px;
+  height: 42px;
+  display: grid;
+  align-items: center;
+  width: min(600px, 100% - 420px);
+  font-size: 15px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.playing > .sound,
+.playing > .help {
+  top: auto;
+  bottom: 12px;
+}
+.playing > .help {
+  position: absolute;
+  right: 68px;
+  height: 42px;
+  margin: 0;
+  border: 1px solid #f6ca7c99;
+  border-radius: 24px;
+  background: #460504cd;
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -355,17 +383,29 @@ li span {
     font-size: clamp(13px, 3.5vw, 18px);
   }
   .slot button {
-    width: min(17vw, 7.6vh);
+    width: min(17vw, 7.1vh);
     margin-bottom: 8px;
   }
   .slot small {
     font-size: 11px;
   }
   main.playing {
-    padding: 10px 6px;
+    padding: 10px 6px 70px;
   }
-  .playing .help {
-    margin-top: 6px;
+  .game-tip {
+    left: 12px;
+    width: calc(100% - 134px);
+    font-size: 13px;
+    text-align: left;
+  }
+  .playing > .help {
+    width: 42px;
+    justify-content: center;
+    padding: 0;
+  }
+  .playing .help-label {
+    position: absolute;
+    clip-path: inset(50%);
   }
 }
 @media (max-width: 560px) {
@@ -511,20 +551,6 @@ li span {
 @media (min-width: 801px) {
   main.playing {
     padding-block: 12px 62px;
-  }
-  .playing > .sound,
-  .playing > .help {
-    top: auto;
-    bottom: 12px;
-  }
-  .playing > .help {
-    position: absolute;
-    right: 68px;
-    height: 42px;
-    margin: 0;
-    border: 1px solid #f6ca7c99;
-    border-radius: 24px;
-    background: #460504cd;
   }
   .table h1 {
     font-size: clamp(28px, 5vh, 54px);

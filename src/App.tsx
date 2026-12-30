@@ -218,7 +218,9 @@ function Board({
         十二月算命
       </div>
       <h1 aria-live="polite">Draw from {months[game.active]}</h1>
-      <p>{game.lucky.length} of 12 lucky months revealed</p>
+      <p className="reading-progress">
+        <strong>{game.lucky.length} of 12 lucky months revealed</strong>
+      </p>
       <div className="grid">
         {game.piles.map(({ down, up }, i) => {
           const active = game.active === i
@@ -492,9 +494,14 @@ function App() {
           </div>
         </section>
       )}
+      {stage === 'playing' && (
+        <p className="game-tip">
+          Each month you complete is lucky, but completing January ends the game.
+        </p>
+      )}
       {stage !== 'ending' && (
         <button className="help" onClick={() => rules.current?.showModal()}>
-          <span aria-hidden="true">?</span> How to play
+          <span aria-hidden="true">?</span> <span className="help-label">How to play</span>
         </button>
       )}
       <dialog className="rules" ref={rules} aria-label="How to play">

@@ -165,11 +165,25 @@ button:enabled:hover {
   padding: 6px 12px;
   transition: transform 0.2s;
 }
-.help span {
+.help span:first-child {
   border: 1px solid;
   border-radius: 50%;
   width: 18px;
   font: 14px/16px Georgia;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sealed > .help {
+    border-radius: 24px;
+    animation: hint-glow 1.7s ease-in-out 0.6s 2;
+  }
+  @keyframes hint-glow {
+    50% {
+      scale: 1.06;
+      color: #fff6cd;
+      background-color: #ffbc471c;
+      box-shadow: 0 0 0 1px #ffdc8299, 0 0 18px #ffb43d66;
+    }
+  }
 }
 dialog {
   background: #590608;
@@ -264,7 +278,6 @@ dialog h2 {
   border-radius: 50%;
 }
 @media (max-width: 600px) {
-  main.playing,
   main.recap {
     padding-top: 58px;
   }
