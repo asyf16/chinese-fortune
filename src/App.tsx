@@ -4,7 +4,6 @@ import {
   deck,
   draw,
   fortune,
-  months,
   ranking,
   readRanking,
   readName,
@@ -17,6 +16,7 @@ import {
 } from './game'
 import ShareFortune from './ShareFortune'
 import { playSound, muteSounds } from './sound'
+import { Chinese, initialChinese, useLanguage } from './language'
 import './App.css'
 
 type Stage =
@@ -65,6 +65,7 @@ function LuckyMonth({
   game: Game
   onContinue: () => void
 }) {
+  const { zh, months } = useLanguage()
   const dialog = useRef<HTMLDialogElement>(null)
   const rank = game.lucky.length
   const month = months[game.active]
@@ -86,16 +87,44 @@ function LuckyMonth({
       <div className="kicker" aria-hidden="true">
         <span className="medal">{game.ended ? '福' : rank}</span>
       </div>
-      <h2 id="lucky-title">{game.ended ? 'Game Over' : `${month} is lucky!`}</h2>
+      <h2 id="lucky-title">
+        {game.ended
+          ? zh
+            ? '游戏结束'
+            : 'Game Over'
+          : zh
+            ? `${month}是你的幸运月！`
+            : `${month} is lucky!`}
+      </h2>
       <p id="lucky-rank">
         {game.ended ? (
-          'Your fortune is completed'
+          zh ? (
+            '你的新年运势已揭晓'
+          ) : (
+            'Your fortune is completed'
+          )
+        ) : zh ? (
+          rank === 1 ? (
+            '这是你今年最幸运的月份！'
+          ) : (
+            <>
+              在今年的幸运月中排名第 <strong>{rank}</strong>。
+            </>
+          )
         ) : (
-          <>Your <strong>{luckRanks[rank - 1]}</strong> month of the year</>
+          <>
+            Your <strong>{luckRanks[rank - 1]}</strong> month of the year
+          </>
         )}
       </p>
       <button className="primary" onClick={onContinue}>
-        {game.ended ? 'See My Fortune' : 'Keep Drawing'}
+        {game.ended
+          ? zh
+            ? '查看运势'
+            : 'See My Fortune'
+          : zh
+            ? '继续抽牌'
+            : 'Keep Drawing'}
       </button>
     </dialog>
   )
@@ -108,6 +137,7 @@ function Board({
   cards: Card[]
   finish: (game: Game) => void
 }) {
+  const { zh, months } = useLanguage()
   const [game, setGame] = useState(() => deal(cards))
   const [busy, setBusy] = useState(true)
   const [celebrate, setCelebrate] = useState(false)
@@ -219,9 +249,17 @@ function Board({
       <div className="kicker" lang="zh">
         十二月算命
       </div>
-      <h1 aria-live="polite">Draw from {months[game.active]}</h1>
+      <h1 aria-live="polite">
+        {zh
+          ? `从${months[game.active]}抽牌`
+          : `Draw from ${months[game.active]}`}
+      </h1>
       <p className="reading-progress">
-        <strong>{game.lucky.length} of 12 lucky months revealed</strong>
+        <strong>
+          {zh
+            ? `已揭晓 ${game.lucky.length} 个幸运月（共 12 个月）`
+            : `${game.lucky.length} of 12 lucky months revealed`}
+        </strong>
       </p>
       <div className="grid">
         {game.piles.map(({ down, up }, i) => {
@@ -240,7 +278,11 @@ function Board({
                   piles.current[i] = el
                 }}
                 disabled={!active || busy}
-                aria-label={`Draw from ${months[i]}, ${down.length} face down, ${up.length} face up`}
+                aria-label={
+                  zh
+                    ? `从${months[i]}抽牌，${down.length} 张朝下，${up.length} 张朝上`
+                    : `Draw from ${months[i]}, ${down.length} face down, ${up.length} face up`
+                }
                 onClick={pull}
               >
                 {cards.map((card, j) => (
@@ -260,7 +302,9 @@ function Board({
                 {lucky && '✦ '}
                 {months[i]}
               </div>
-              <small>{lucky ? 'completed' : `${up.length} / 4`}</small>
+              <small>
+                {lucky ? (zh ? '已集齐' : 'completed') : `${up.length} / 4`}
+              </small>
             </div>
           )
         })}
@@ -276,18 +320,29 @@ function Board({
 }
 
 function Recap({ order, reset }: { order: number[]; reset: () => void }) {
+  const { zh, months } = useLanguage()
   const [name, setName] = useState(() => readName(location.hash))
   const [sharing, setSharing] = useState(false)
   const count = order.indexOf(0) + 1
-  const { title, text } = fortune(count)
+  const { title, text } = fortune(count, zh)
   return (
     <section className="summary">
       <div className="kicker">
-        {namedTitle(name) ? <span className="shared-name">{namedTitle(name)}</span> : 'Your year ahead'}
+        {namedTitle(name, zh) ? (
+          <span className="shared-name">{namedTitle(name, zh)}</span>
+        ) : zh ? (
+          '你的新年运势'
+        ) : (
+          'Your year ahead'
+        )}
       </div>
       <h1>{title}</h1>
       <p>{text}</p>
-      <h2>You will experience {count} of 12 lucky months</h2>
+      <h2>
+        {zh
+          ? `新的一年，12 个月中有 ${count} 个幸运月`
+          : `You will experience ${count} of 12 lucky months`}
+      </h2>
       <ol>
         {order.map((month, i) => {
           const lucky = i < count
@@ -297,7 +352,7 @@ function Recap({ order, reset }: { order: number[]; reset: () => void }) {
               {months[month]}
               <span>
                 {lucky && '✦ '}
-                {monthLabel(i, count)}
+                {monthLabel(i, count, zh)}
               </span>
             </li>
           )
@@ -306,27 +361,49 @@ function Recap({ order, reset }: { order: number[]; reset: () => void }) {
       <div className="actions">
         <button
           className="primary"
-          aria-label="Share Fortune"
+          aria-label={zh ? '分享运势' : 'Share Fortune'}
           onClick={() => setSharing(true)}
         >
-          Share Fortune
+          {zh ? '分享运势' : 'Share Fortune'}
         </button>
         <button
           className="secondary"
-          aria-label="Retell Fortune"
+          aria-label={zh ? '再算一次' : 'Retell Fortune'}
           onClick={reset}
         >
-          Retell Fortune
+          {zh ? '再算一次' : 'Retell Fortune'}
         </button>
       </div>
       {sharing && (
-        <ShareFortune name={name} setName={setName} order={order} close={() => setSharing(false)} />
+        <ShareFortune
+          name={name}
+          setName={setName}
+          order={order}
+          close={() => setSharing(false)}
+        />
       )}
     </section>
   )
 }
 
 function App() {
+  const [zh, setZh] = useState(initialChinese)
+  useLayoutEffect(() => {
+    document.documentElement.lang = zh ? 'zh-Hans' : 'en'
+    document.title = zh
+      ? '十二月算命 · 新年运势'
+      : 'Twelve Months of Fortune · Chinese New Year Cards'
+  }, [zh])
+
+  function switchLanguage() {
+    setZh(!zh)
+    try {
+      localStorage.setItem('language', zh ? 'en' : 'zh')
+    } catch {
+      // The switch still works when browser storage is unavailable.
+    }
+  }
+
   const [muted, setMuted] = useState(false)
   const [result, setResult] = useState(() => readRanking(location.hash))
   const [stage, setStage] = useState<Stage>(result ? 'recap' : 'sealed')
@@ -335,6 +412,7 @@ function App() {
     function openSharedReading() {
       const order = readRanking(location.hash)
       if (order) {
+        setZh(initialChinese())
         setResult(order)
         setStage('recap')
       }
@@ -370,178 +448,248 @@ function App() {
   }
 
   return (
-    <main className={stage}>
-      <button
-        className="sound"
-        aria-label={muted ? 'Enable sound' : 'Mute sound'}
-        onClick={() => {
-          muteSounds(!muted)
-          setMuted(!muted)
-        }}
-      >
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M3 9h4l5-4v14l-5-4H3Z" />
-          <path
-            d={muted ? 'M16 9l6 6m-6 0 6-6' : 'M16 8q4 4 0 8M19 5q7 7 0 14'}
-          />
-        </svg>
-      </button>
-      {stage === 'playing' ? (
-        <Board cards={cards} finish={finish} />
-      ) : stage === 'ending' ? (
-        <section className="end">
-          <div className="kicker">福</div>
-          <h1>Reading complete</h1>
-        </section>
-      ) : stage === 'recap' ? (
-        <Recap
-          key={location.hash}
-          order={result!}
-          reset={() => {
-            if (readRanking(location.hash))
-              history.replaceState(
-                null,
-                '',
-                location.pathname + location.search,
-              )
-            setCards(deck)
-            setStage('sealed')
+    <Chinese.Provider value={zh}>
+      <main className={stage}>
+        <button
+          className="sound"
+          aria-label={
+            zh
+              ? muted
+                ? '开启音效'
+                : '关闭音效'
+              : muted
+                ? 'Enable sound'
+                : 'Mute sound'
+          }
+          onClick={() => {
+            muteSounds(!muted)
+            setMuted(!muted)
           }}
-        />
-      ) : (
-        <section className="intro">
-          <div className="kicker" lang="zh">
-            十二月算命
-          </div>
-          <h1>
-            Twelve Months <span>of Fortune</span>
-          </h1>
-          <p>
-            {sealed
-              ? 'Discover your luck for the year ahead, the Chinese way.'
-              : shuffled
-                ? 'Shuffle again or begin your reading.'
-                : 'Shuffle the cards to begin your reading.'}
-          </p>
-          <div className="display" aria-hidden="true">
-            <div className="halo" />
-            {Array.from({ length: 16 }, (_, i) => (
-              <i
-                key={i}
-                style={{
-                  transform:
-                    'rotate(' +
-                    i * 22.5 +
-                    'deg) translateY(' +
-                    (i % 3 === 0 ? 0 : 9) +
-                    '%)',
-                  animationDelay: i * 0.21 + 's',
-                }}
-              >
-                ✦
-              </i>
-            ))}
-            <div className="pack">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className="packet">
-                  <div className="back" />
-                </div>
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 9h4l5-4v14l-5-4H3Z" />
+            <path
+              d={muted ? 'M16 9l6 6m-6 0 6-6' : 'M16 8q4 4 0 8M19 5q7 7 0 14'}
+            />
+          </svg>
+        </button>
+        {stage === 'playing' ? (
+          <Board cards={cards} finish={finish} />
+        ) : stage === 'ending' ? (
+          <section className="end">
+            <div className="kicker">福</div>
+            <h1>{zh ? '新年运势揭晓' : 'Reading complete'}</h1>
+          </section>
+        ) : stage === 'recap' ? (
+          <Recap
+            key={location.hash}
+            order={result!}
+            reset={() => {
+              if (readRanking(location.hash))
+                history.replaceState(
+                  null,
+                  '',
+                  location.pathname + location.search,
+                )
+              setCards(deck)
+              setStage('sealed')
+            }}
+          />
+        ) : (
+          <section className="intro">
+            <div className="kicker" lang="zh">
+              {zh ? '新春纳福' : '十二月算命'}
+            </div>
+            <h1>
+              {zh ? (
+                '十二月算命'
+              ) : (
+                <>
+                  Twelve Months <span>of Fortune</span>
+                </>
+              )}
+            </h1>
+            <p>
+              {sealed
+                ? zh
+                  ? '新年抽张牌，看看哪几个月你最走运。'
+                  : 'Discover your luck for the year ahead, the Chinese way.'
+                : shuffled
+                  ? zh
+                    ? '可以再洗一次牌，也可以开始算运势。'
+                    : 'Shuffle again or begin your reading.'
+                  : zh
+                    ? '先洗一洗牌，再看看新年的运势。'
+                    : 'Shuffle the cards to begin your reading.'}
+            </p>
+            <div className="display" aria-hidden="true">
+              <div className="halo" />
+              {Array.from({ length: 16 }, (_, i) => (
+                <i
+                  key={i}
+                  style={{
+                    transform:
+                      'rotate(' +
+                      i * 22.5 +
+                      'deg) translateY(' +
+                      (i % 3 === 0 ? 0 : 9) +
+                      '%)',
+                    animationDelay: i * 0.21 + 's',
+                  }}
+                >
+                  ✦
+                </i>
               ))}
-              {sealed && (
-                <div className="wrapper">
-                  <div className="lid" />
-                  <div className="back" />
-                </div>
+              <div className="pack">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="packet">
+                    <div className="back" />
+                  </div>
+                ))}
+                {sealed && (
+                  <div className="wrapper">
+                    <div className="lid" />
+                    <div className="back" />
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="actions">
+              {sealed ? (
+                <button
+                  aria-label={zh ? '开始' : 'Start'}
+                  className="primary"
+                  disabled={stage === 'opening'}
+                  onClick={unpack}
+                >
+                  {zh ? '开始' : 'Start'}
+                </button>
+              ) : (
+                <>
+                  <button
+                    aria-label={zh ? '洗牌' : 'Shuffle'}
+                    className={shuffled ? 'secondary' : 'primary'}
+                    disabled={stage !== 'ready'}
+                    onClick={mix}
+                  >
+                    {zh ? '洗牌' : 'Shuffle'}
+                  </button>
+                  {shuffled && (
+                    <button
+                      aria-label={zh ? '算运势' : 'Tell Fortune'}
+                      className="primary"
+                      disabled={stage !== 'ready'}
+                      onClick={() => setStage('playing')}
+                    >
+                      {zh ? '算运势' : 'Tell Fortune'}
+                    </button>
+                  )}
+                </>
               )}
             </div>
-          </div>
-          <div className="actions">
-            {sealed ? (
-              <button
-                aria-label="Start"
-                className="primary"
-                disabled={stage === 'opening'}
-                onClick={unpack}
-              >
-                Start
-              </button>
-            ) : (
-              <>
-                <button
-                  aria-label="Shuffle"
-                  className={shuffled ? 'secondary' : 'primary'}
-                  disabled={stage !== 'ready'}
-                  onClick={mix}
-                >
-                  Shuffle
-                </button>
-                {shuffled && (
-                  <button
-                    aria-label="Tell Fortune"
-                    className="primary"
-                    disabled={stage !== 'ready'}
-                    onClick={() => setStage('playing')}
-                  >
-                    Tell Fortune
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-        </section>
-      )}
-      {stage === 'playing' && (
-        <p className="game-tip">
-          Each month you complete is lucky, but completing January ends the game.
-        </p>
-      )}
-      {stage !== 'ending' && (
-        <button className="help" onClick={() => rules.current?.showModal()}>
-          <span aria-hidden="true">?</span> <span className="help-label">How to play</span>
-        </button>
-      )}
-      <dialog className="rules" ref={rules} aria-label="How to play">
-        <div className="kicker">福</div>
-        <h2>How to play</h2>
-        <p>
-          <strong lang="zh">十二月算命</strong> is an old Chinese New Year
-          tradition. Open a fresh deck to discover your luckiest months in the
-          year ahead.
-        </p>
-        <p>
-          Shuffle as often as you like, then tap <strong>Tell Fortune</strong> to
-          deal four cards per month.
-        </p>
-        <p>
-          Tap January to draw the first card. Each card you draw points to the
-          next month. Draw a 4? Follow the arrow to April.
-        </p>
-        <p>
-          Four face-up cards make a month lucky. The earlier you complete a
-          month, the luckier it is.
-        </p>
-        <p>
-          <strong>Beware of aces!</strong> The fourth ace completes January and
-          ends your reading. Unrevealed months will be unlucky. For a perfect
-          year, finish the other eleven months before you draw the last ace!
-        </p>
-        <form method="dialog">
-          <button className="primary" aria-label="Got it">
-            Got it
+          </section>
+        )}
+        {stage === 'playing' && (
+          <p className="game-tip">
+            {zh
+              ? '集齐四张牌的月份就是幸运月。集齐一月，游戏结束。'
+              : 'Each month you complete is lucky, but completing January ends the game.'}
+          </p>
+        )}
+        {stage !== 'ending' && (
+          <button className="help" onClick={() => rules.current?.showModal()}>
+            <span aria-hidden="true">?</span>{' '}
+            <span className="help-label">
+              {zh ? '玩法说明' : 'How to play'}
+            </span>
           </button>
-        </form>
-      </dialog>
-    </main>
+        )}
+        <button
+          className="language"
+          onClick={switchLanguage}
+          role="switch"
+          aria-label={zh ? '简体中文' : 'Simplified Chinese'}
+          aria-checked={zh}
+        >
+          <span aria-hidden="true">EN</span>
+          <span aria-hidden="true">CN</span>
+        </button>
+        <dialog
+          className="rules"
+          ref={rules}
+          aria-label={zh ? '玩法说明' : 'How to play'}
+        >
+          <div className="kicker">福</div>
+          <h2>{zh ? '玩法说明' : 'How to play'}</h2>
+          {zh ? (
+            <>
+              <p>
+                <strong>十二月算命</strong>
+                是过年时的一种老习俗。拆一副新牌，看看新的一年里，哪几个月最走运。
+              </p>
+              <p>
+                至少洗一次牌，想洗几次都行。点<strong>算运势</strong>
+                ，每个月会分到四张牌。
+              </p>
+              <p>
+                从一月开始，每次抽最底下的一张牌。抽到几，就把牌翻开放到几月的牌堆上，再跟着箭头从那一堆抽牌。比如抽到
+                4，下一张就从四月抽。A 代表一月，J 代表十一月，Q 代表十二月。
+              </p>
+              <p>
+                集齐四张正面朝上的牌，这个月就是你的幸运月。越早集齐，运气越好。
+              </p>
+              <p>
+                <strong>小心抽到 A！</strong>第四张 A
+                一出现，一月就集齐了，游戏也随之结束。还没集齐的月份就不太走运了。要是能在最后一张
+                A 出现前集齐其余十一个月，你就能月月走好运！
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                <strong lang="zh">十二月算命</strong> is an old Chinese New Year
+                tradition. Open a fresh deck to discover your luckiest months in
+                the year ahead.
+              </p>
+              <p>
+                Shuffle as often as you like, then tap{' '}
+                <strong>{zh ? '算运势' : 'Tell Fortune'}</strong> to deal four
+                cards per month.
+              </p>
+              <p>
+                Tap January to draw the first card. Each card you draw points to
+                the next month. Draw a 4? Follow the arrow to April.
+              </p>
+              <p>
+                Four face-up cards make a month lucky. The earlier you complete
+                a month, the luckier it is.
+              </p>
+              <p>
+                <strong>Beware of aces!</strong> The fourth ace completes
+                January and ends your reading. Unrevealed months will be
+                unlucky. For a perfect year, finish the other eleven months
+                before you draw the last ace!
+              </p>
+            </>
+          )}
+          <form method="dialog">
+            <button className="primary" aria-label={zh ? '知道了' : 'Got it'}>
+              {zh ? '知道了' : 'Got it'}
+            </button>
+          </form>
+        </dialog>
+      </main>
+    </Chinese.Provider>
   )
 }
 export default App

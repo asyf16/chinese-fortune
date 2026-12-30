@@ -67,7 +67,10 @@ test('shared rankings preserve the lucky cutoff and reject malformed links', asy
   for (let count = 1; count <= 12; count++) {
     const order = Array.from({ length: 12 }, (_, i) => (i + 13 - count) % 12)
     const url = new URL(fortuneUrl(order))
-    assert.equal(url.href, 'https://www.twelvemonths.space/' + fortuneHash(order))
+    assert.equal(
+      url.href,
+      'https://www.twelvemonths.space/' + fortuneHash(order),
+    )
     const restored = readRanking(url.hash)
     assert.deepEqual(restored, order)
     assert.equal(restored.indexOf(0) + 1, count)
@@ -123,13 +126,32 @@ test('each draw takes the back card and places its actual suit at the front', ()
 })
 
 test('personalized links keep the order and safely encode names', async () => {
-  const { fortuneUrl, readName, readRanking, namedTitle } = await import('../src/game.ts')
-  const order = Array.from({length: 12}, (_, i) => i)
+  const { fortuneUrl, readName, readRanking, namedTitle } =
+    await import('../src/game.ts')
+  const order = Array.from({ length: 12 }, (_, i) => i)
   for (const name of ['Aurora', '林 & 王', 'Renée + #1', '']) {
-    const {hash} = new URL(fortuneUrl(order, ' ' + name + ' '))
+    const { hash } = new URL(fortuneUrl(order, ' ' + name + ' '))
     assert.deepEqual(readRanking(hash), order)
     assert.equal(readName(hash), name)
   }
   assert.equal(namedTitle(' Aurora '), 'Aurora’s Fortune')
   assert.equal(fortuneUrl(order, '  '), fortuneUrl(order))
+})
+
+test('Chinese fortunes keep the same rankings, optional names and language', async () => {
+  const { fortuneUrl, readName, readRanking, monthLabel, namedTitle } =
+    await import('../src/game.ts')
+  const order = Array.from({ length: 12 }, (_, i) => 11 - i)
+  const link = new URL(fortuneUrl(order, '小林', true))
+  assert.equal(new URLSearchParams(link.hash.slice(1)).get('lang'), 'zh')
+  assert.equal(namedTitle(readName(link.hash), true), '小林的新年运势')
+  assert.deepEqual(readRanking(link.hash), order)
+  assert.deepEqual(
+    [0, 1, 2].map((i) => monthLabel(i, 2, true)),
+    ['最幸运', '幸运', '不走运'],
+  )
+  for (let i = 1; i <= 12; i++) {
+    const { title, text } = fortune(i, true)
+    assert.doesNotMatch(title + text, /[A-Za-z]/)
+  }
 })

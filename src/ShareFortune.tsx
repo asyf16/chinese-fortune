@@ -1,10 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { fortune, fortuneUrl, monthLabel, months, namedTitle, nameLimit } from './game'
+import {
+  fortune,
+  fortuneUrl,
+  monthLabel,
+  months,
+  chineseMonths,
+  namedTitle,
+  nameLimit,
+} from './game'
+
+import { useLanguage } from './language'
 
 // Render a portrait keepsake independent of the screen size or browser controls.
-async function renderFortune(order: number[], heading: string) {
+async function renderFortune(order: number[], heading: string, zh: boolean) {
   const count = order.indexOf(0) + 1
-  const { title, text } = fortune(count)
+  const { title, text } = fortune(count, zh)
   const canvas = document.createElement('canvas')
   canvas.width = 1080
   canvas.height = 1350
@@ -27,12 +37,23 @@ async function renderFortune(order: number[], heading: string) {
   ctx.textAlign = 'center'
   ctx.fillStyle = gold
   ctx.font = heading ? 'bold 50px Georgia' : '32px Georgia'
-  ctx.fillText(`✦   ${heading || 'TWELVE MONTHS OF FORTUNE'}   ✦`, 540, 144, 840)
+  ctx.fillText(
+    `✦   ${heading || (zh ? '十二月算命' : 'TWELVE MONTHS OF FORTUNE')}   ✦`,
+    540,
+    144,
+    840,
+  )
   ctx.font = 'bold 84px Georgia'
   ctx.fillText(title, 540, 272)
   ctx.fillStyle = cream
   ctx.font = '39px Georgia'
-  ctx.fillText(`You will experience ${count} of 12 lucky months`, 540, 358)
+  ctx.fillText(
+    zh
+      ? `新的一年，12 个月中有 ${count} 个幸运月`
+      : `You will experience ${count} of 12 lucky months`,
+    540,
+    358,
+  )
   order.forEach((month, i) => {
     const x = i < 6 ? 105 : 565
     const y = 498 + (i % 6) * 88
@@ -41,19 +62,20 @@ async function renderFortune(order: number[], heading: string) {
     ctx.font = '26px Georgia'
     ctx.fillText(String(i + 1), x, y)
     ctx.font = '37px Georgia'
-    ctx.fillText(months[month], x + 48, y)
+    ctx.fillText(zh ? chineseMonths[month] : months[month], x + 48, y)
     ctx.textAlign = 'right'
     ctx.font = '26px Georgia'
-    ctx.fillText((i < count ? '✦ ' : '') + monthLabel(i, count), x + 410, y)
+    ctx.fillText((i < count ? '✦ ' : '') + monthLabel(i, count, zh), x + 410, y)
     ctx.fillStyle = '#ffdf845e'
     ctx.fillRect(x, y + 24, 410, 1)
   })
   ctx.textAlign = 'center'
   ctx.fillStyle = cream
   ctx.font = 'italic 34px Georgia'
-  text.split('. ').forEach((line, i, lines) => {
+  const sentences = zh ? text.split(/(?<=。)/) : text.split('. ')
+  sentences.forEach((line, i, lines) => {
     ctx.fillText(
-      line + (i < lines.length - 1 ? '.' : ''),
+      line + (!zh && i < lines.length - 1 ? '.' : ''),
       540,
       1080 + i * 52,
       860,
@@ -65,10 +87,15 @@ async function renderFortune(order: number[], heading: string) {
   const png = atob(canvas.toDataURL('image/png').split(',')[1])
   const bytes = new Uint8Array(png.length)
   for (let i = 0; i < png.length; i++) bytes[i] = png.charCodeAt(i)
-  return new File([bytes], 'twelve-months-of-fortune.png', { type: 'image/png' })
+  return new File([bytes], 'twelve-months-of-fortune.png', {
+    type: 'image/png',
+  })
 }
 
-const images = new WeakMap<number[], { heading: string; file: File }>()
+const images = new WeakMap<
+  number[],
+  { heading: string; zh: boolean; file: File }
+>()
 
 export default function ShareFortune({
   order,
@@ -82,12 +109,14 @@ export default function ShareFortune({
   close: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const heading = namedTitle(name)
+  const { zh } = useLanguage()
+  const heading = namedTitle(name, zh)
   const [preview, setPreview] = useState(() => images.get(order))
-  const image = preview?.heading === heading ? preview.file : undefined
+  const image =
+    preview?.heading === heading && preview.zh === zh ? preview.file : undefined
   const [message, setMessage] = useState('')
   const [manual, setManual] = useState(false)
-  const url = fortuneUrl(order, name)
+  const url = fortuneUrl(order, name, zh)
   const fileShare = image && navigator.canShare?.({ files: [image] })
 
   useEffect(() => {
@@ -102,20 +131,25 @@ export default function ShareFortune({
     // Wait for typing to pause before rendering a new full-size PNG.
     const timer = setTimeout(async () => {
       try {
-        const file = await renderFortune(order, heading)
+        const file = await renderFortune(order, heading, zh)
         if (!active) return
-        const result = { heading, file }
+        const result = { heading, file, zh }
         images.set(order, result)
         setPreview(result)
       } catch {
-        if (active) setMessage('Image unavailable. You can still copy your link.')
+        if (active)
+          setMessage(
+            zh
+              ? '图片生成失败，仍可复制链接。'
+              : 'Image unavailable. You can still copy your link.',
+          )
       }
     }, 180)
     return () => {
       active = false
       clearTimeout(timer)
     }
-  }, [order, heading, image])
+  }, [order, heading, image, zh])
 
   function save() {
     if (!image) return
@@ -129,21 +163,27 @@ export default function ShareFortune({
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(url)
-      setMessage('Link copied.')
+      setMessage(zh ? '链接已复制。' : 'Link copied.')
     } catch {
       setManual(true)
-      setMessage('Select and copy this link.')
+      setMessage(zh ? '请选中并复制下方链接。' : 'Select and copy this link.')
     }
   }
 
   async function share() {
     try {
       if (image && fileShare) await navigator.share({ files: [image] })
-      else await navigator.share({ title: heading || 'Twelve Months of Fortune', url })
+      else
+        await navigator.share({
+          title: heading || (zh ? '十二月算命' : 'Twelve Months of Fortune'),
+          url,
+        })
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return
       setMessage(
-        'Sharing is unavailable here. Save the PNG or copy the link instead.',
+        zh
+          ? '当前无法直接分享，请保存图片或复制链接。'
+          : 'Sharing is unavailable here. Save the PNG or copy the link instead.',
       )
     }
   }
@@ -156,41 +196,52 @@ export default function ShareFortune({
       onCancel={close}
     >
       <div className="kicker">福</div>
-      <h2 id="share-title">Share your fortune</h2>
+      <h2 id="share-title">{zh ? '分享你的运势' : 'Share your fortune'}</h2>
       <label className="name-field">
-        Your name (optional)
+        {zh ? '你的名字（选填）' : 'Your name (optional)'}
         <input
           autoComplete="off"
           maxLength={nameLimit}
           value={name}
-          placeholder="Aurora"
-          onChange={event => {
+          placeholder={zh ? '小明' : 'Aurora'}
+          onChange={(event) => {
             setName(event.target.value)
             setMessage('')
             setManual(false)
           }}
         />
       </label>
-      <p className="name-preview">{heading || 'Your name will appear on the image and shared link.'}</p>
+      <p className="name-preview">
+        {heading ||
+          (zh
+            ? '名字会显示在分享的图片和链接中。'
+            : 'Your name will appear on the image and shared link.')}
+      </p>
       <button
         className="primary"
         disabled={!image}
         onClick={save}
-        aria-label="Save as PNG"
+        aria-label={zh ? '保存图片' : 'Save as PNG'}
       >
-        Save as PNG
+        {zh ? '保存图片' : 'Save as PNG'}
       </button>
       <button className="secondary" onClick={copyLink}>
-        Copy link
+        {zh ? '复制链接' : 'Copy link'}
       </button>
       {typeof navigator.share === 'function' && (
         <button className="secondary" disabled={!image} onClick={share}>
-          {fileShare ? 'Share image…' : 'Share link…'}
+          {zh
+            ? fileShare
+              ? '分享图片…'
+              : '分享链接…'
+            : fileShare
+              ? 'Share image…'
+              : 'Share link…'}
         </button>
       )}
       {manual && (
         <input
-          aria-label="Fortune link"
+          aria-label={zh ? '运势链接' : 'Fortune link'}
           readOnly
           value={url}
           onFocus={(event) => event.target.select()}
@@ -198,7 +249,7 @@ export default function ShareFortune({
       )}
       <div role="status">{message}</div>
       <button className="help" onClick={close}>
-        Close
+        {zh ? '关闭' : 'Close'}
       </button>
     </dialog>
   )

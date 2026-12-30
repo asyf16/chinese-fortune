@@ -12,6 +12,20 @@ export const months = [
   'November',
   'December',
 ]
+export const chineseMonths = [
+  '一月',
+  '二月',
+  '三月',
+  '四月',
+  '五月',
+  '六月',
+  '七月',
+  '八月',
+  '九月',
+  '十月',
+  '十一月',
+  '十二月',
+]
 export const ranks = [
   'A',
   '2',
@@ -100,36 +114,66 @@ export function ranking(game: Game) {
   return [...game.lucky, ...unfinished]
 }
 
-export function fortune(count: number) {
+export function fortune(count: number, zh = false) {
   if (count === 12)
-    return {
-      title: 'Perfect Fortune',
-      text: 'All twelve months shine. Make room for a bold wish this year.',
-    }
+    return zh
+      ? {
+          title: '福满全年',
+          text: '十二个月，月月都有好运。新的一年，大胆许个愿吧！',
+        }
+      : {
+          title: 'Perfect Fortune',
+          text: 'All twelve months shine. Make room for a bold wish this year.',
+        }
   if (count >= 9)
-    return {
-      title: 'Great Fortune',
-      text: 'Good luck follows you through most of the year. Share it generously.',
-    }
+    return zh
+      ? {
+          title: '鸿运当头',
+          text: '新的一年，好运常伴。别忘了把喜气也分给身边的人。',
+        }
+      : {
+          title: 'Great Fortune',
+          text: 'Good luck follows you through most of the year. Share it generously.',
+        }
   if (count >= 6)
-    return {
-      title: 'Good Fortune',
-      text: 'A promising year lies ahead. Begin something new in your luckiest month.',
-    }
+    return zh
+      ? {
+          title: '福星高照',
+          text: '新的一年，值得期待。挑个最旺的月份，试试一直想做的事吧！',
+        }
+      : {
+          title: 'Good Fortune',
+          text: 'A promising year lies ahead. Begin something new in your luckiest month.',
+        }
   if (count >= 4)
-    return {
-      title: 'Mixed Fortune',
-      text: 'The year brings changing tides. Save your biggest plans for lucky months.',
-    }
+    return zh
+      ? {
+          title: '吉凶参半',
+          text: '今年运势有起有落。重要的事，不妨留到幸运月再做。',
+        }
+      : {
+          title: 'Mixed Fortune',
+          text: 'The year brings changing tides. Save your biggest plans for lucky months.',
+        }
   if (count >= 2)
-    return {
-      title: 'Low Fortune',
-      text: 'A few bright months light the way. Take the rest one step at a time.',
-    }
-  return {
-    title: 'Lowest Fortune',
-    text: 'Only January shines this year. Start gently and make your own luck.',
-  }
+    return zh
+      ? {
+          title: '小有福气',
+          text: '今年有几个月格外顺心。其余的日子，慢慢来就好。',
+        }
+      : {
+          title: 'Low Fortune',
+          text: 'A few bright months light the way. Take the rest one step at a time.',
+        }
+  return zh
+    ? {
+        title: '运势偏低',
+        text: '今年只有一月是幸运月。把握好开头，往后的好运靠自己。',
+      }
+    : {
+        title: 'Lowest Fortune',
+        text: 'Only January shines this year. Start gently and make your own luck.',
+      }
 }
 
 // January always closes the reading, so its position also records the lucky count.
@@ -148,19 +192,26 @@ export const nameLimit = 28
 
 export function readName(hash: string) {
   const value = new URLSearchParams(hash.slice(1)).get('name') ?? ''
-  return value.replace(/[\r\n]/g, ' ').trim().slice(0, nameLimit)
+  return value
+    .replace(/[\r\n]/g, ' ')
+    .trim()
+    .slice(0, nameLimit)
 }
 
-export function fortuneUrl(order: number[], name = '') {
+export function fortuneUrl(order: number[], name = '', zh = false) {
   const url = 'https://www.twelvemonths.space/' + fortuneHash(order)
-  return name.trim() ? url + '&' + new URLSearchParams({ name: name.trim() }) : url
+  const params = new URLSearchParams()
+  if (name.trim()) params.set('name', name.trim())
+  if (zh) params.set('lang', 'zh')
+  return params.size ? url + '&' + params : url
 }
 
-export function namedTitle(name: string) {
-  return name.trim() ? name.trim() + '’s Fortune' : ''
+export function namedTitle(name: string, zh = false) {
+  return name.trim() ? name.trim() + (zh ? '的新年运势' : '’s Fortune') : ''
 }
 
-export function monthLabel(index: number, count: number) {
+export function monthLabel(index: number, count: number, zh = false) {
+  if (zh) return index === 0 ? '最幸运' : index < count ? '幸运' : '不走运'
   if (index === 0) return 'Luckiest'
   return index < count ? 'Lucky' : 'Unlucky'
 }
