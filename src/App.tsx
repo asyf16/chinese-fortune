@@ -622,7 +622,7 @@ function App() {
           aria-checked={zh}
         >
           <span aria-hidden="true">EN</span>
-          <span aria-hidden="true">CN</span>
+          <span aria-hidden="true">中</span>
         </button>
         <dialog
           className="rules"
