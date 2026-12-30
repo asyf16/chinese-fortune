@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 220 330">
+<defs>
+ <linearGradient id="gold" x2=".8" y2="1">
+  <stop stop-color="#ffcf66"/><stop offset=".22" stop-color="#fff2ac"/><stop offset=".48" stop-color="#e39b39"/><stop offset=".66" stop-color="#fff09a"/><stop offset="1" stop-color="#d48224"/>
+ </linearGradient>
+ <linearGradient id="red" x2=".45" y2="1">
+  <stop stop-color="#fa4121"/><stop offset=".4" stop-color="#c3110d"/><stop offset="1" stop-color="#880008"/>
+ </linearGradient>
+ <pattern id="wave" width="24" height="12" patternUnits="userSpaceOnUse">
+  <path d="M0 12Q12 -10 24 12M4 12Q12 -3 20 12M8 12Q12 5 16 12M-12 6Q0 -16 12 6Q24 -16 36 6" fill="none" stroke="#ffc257" stroke-width=".8"/>
+ </pattern>
+ <path id="petal" d="M0 -3C-22 -24 -2 -34 0 -28C2 -34 22 -24 0 -3M0 -4V-19M-5 -17L0 -5L5 -17"/>
+ <g id="flower" stroke="#ffe08b" stroke-width="1.5" fill="#be1711">
+  <use xlink:href="#petal"/><use xlink:href="#petal" transform="rotate(72)"/><use xlink:href="#petal" transform="rotate(144)"/><use xlink:href="#petal" transform="rotate(216)"/><use xlink:href="#petal" transform="rotate(288)"/><circle r="4" fill="#ffe08b"/>
+ </g>
+ <g id="corner" fill="none" stroke="#ffda78" stroke-width="1.8">
+  <path d="M15 80V44H31V31H44V15H80M15 38V15H38V25H25V38ZM22 22H31M22 22V31M39 40H51V29H65V22H91"/>
+  <path d="M22 53Q22 79 52 77T69 61Q56 55 57 66T85 71Q100 64 92 46Q87 35 79 45Q74 52 82 53M22 88Q26 109 44 93T74 83M24 98Q20 116 37 109"/>
+  <use xlink:href="#flower" transform="translate(43 57) scale(.49)"/>
+  <use xlink:href="#flower" transform="translate(29 84) scale(.28)"/>
+ </g>
+ <g id="top">
+  <use xlink:href="#corner"/><use xlink:href="#corner" transform="translate(220) scale(-1 1)"/>
+  <path fill="#ffd779" d="M110 13L115 24L126 29L115 34L110 45L105 34L94 29L105 24Z"/>
+  <use xlink:href="#flower" transform="translate(110 68) scale(.64)"/>
+ </g>
+</defs>
+<rect width="220" height="330" rx="9" fill="url(#red)"/>
+<rect width="220" height="330" rx="9" fill="url(#wave)" opacity=".16"/>
+<g stroke="url(#gold)" fill="none">
+ <rect x="2" y="2" width="216" height="326" rx="8" stroke-width="3"/>
+ <rect x="9" y="9" width="202" height="312" rx="3" stroke-width="2"/>
+ <path d="M16 65V265M204 65V265M21 120V210M199 120V210"/>
+ <circle cx="110" cy="165" r="79" stroke-width="2"/>
+ <circle cx="110" cy="165" r="73" stroke-width="7" stroke-dasharray="2 3.73"/>
+ <circle cx="110" cy="165" r="66" fill="#a40708" stroke-width="4"/>
+ <circle cx="110" cy="165" r="60"/>
+</g>
+<use xlink:href="#top"/><use xlink:href="#top" transform="rotate(180 110 165)"/>
+<g transform="translate(62 117)" fill="url(#gold)" fill-rule="evenodd">
+ <path d="M13 4Q41 9 28 21Q23 25 13 4M2 29L27 23L34 29L22 46Q45 51 33 61L23 52L24 90L16 95L13 87L15 56L0 66L23 31L7 36Z M36 13L82 5L91 11L86 14L42 20Z M40 24L51 25L77 20L86 25L80 43L72 44L72 41L51 44L48 48L43 45Z M51 30L52 39L71 36L73 27Z M34 51L46 52L82 46L92 52L88 88L81 94L77 86L46 89L43 94L37 89Z M46 58L47 68L57 66L57 56Z M66 55L66 65L80 63L81 53Z M47 74L47 83L58 82L58 72Z M66 71L66 81L79 80L80 69Z"/>
+</g>
+</svg>

@@ -1,0 +1,271 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #470405;
+  color: #fff0c8;
+  font-family: Georgia, 'Times New Roman', serif;
+  text-align: center;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: default;
+}
+button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 5px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+  font-weight: 400;
+}
+main {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 32px 12px;
+  overflow: hidden;
+}
+main:before,
+main:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+main:before {
+  background: url(/landscape.jpg) center/cover no-repeat;
+}
+main:after {
+  background: radial-gradient(ellipse, #42000400 45%, #23000740);
+}
+main:is(.playing, .recap):after {
+  background: #31000390;
+}
+h1 {
+  font-size: clamp(40px, min(7vw, 9vh), 96px);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  color: #ffe5a0;
+  background: linear-gradient(#fff8d3 20%, #ffde94 64%, #e6a244);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 4px #390003);
+  padding: 0 0.1em 0.06em;
+}
+p,
+.help,
+small,
+li span {
+  font:
+    400 clamp(15px, 1.22vw, 19px)/1.55 system-ui,
+    sans-serif;
+}
+p {
+  color: #ffe6ce;
+}
+.kicker {
+  font-size: 20px;
+  letter-spacing: 0.26em;
+  color: #ffda87;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.kicker:before,
+.kicker:after {
+  content: '✦';
+  font-size: 14px;
+  text-align: right;
+  width: 92px;
+  background: linear-gradient(90deg, transparent, #f7bb64) left center/75% 1px
+    no-repeat;
+}
+.kicker:after {
+  transform: scaleX(-1);
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.primary,
+.secondary {
+  position: relative;
+  min-width: 224px;
+  padding: 15px 35px;
+  border-radius: 11px;
+  font-size: 23px;
+  font-weight: bold;
+  letter-spacing: 0.02em;
+  transition:
+    transform 0.2s,
+    filter 0.2s;
+}
+.primary {
+  color: #680d09;
+  background: linear-gradient(#ffea9e, #f7bc54);
+  border: 1px solid #ffeda5;
+  box-shadow:
+    0 4px #a75816,
+    0 10px 28px #2b00067a,
+    inset 0 0 0 4px #ffd780,
+    inset 0 0 0 5px #ab5919;
+}
+.primary:before,
+.primary:after {
+  content: '✦';
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  color: #a65314;
+}
+.primary:after {
+  right: 20px;
+  left: auto;
+}
+.secondary {
+  border: 1px solid #ebb866;
+  color: #ffdf97;
+  background: #590508;
+}
+button:enabled:hover {
+  filter: brightness(1.12);
+}
+.actions button:enabled:hover,
+.help:hover {
+  transform: translateY(-2px);
+}
+.help {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: #ffdfa1;
+  margin-top: 24px;
+  padding: 6px 12px;
+  transition: transform 0.2s;
+}
+.help span {
+  border: 1px solid;
+  border-radius: 50%;
+  width: 18px;
+  font: 14px/16px Georgia;
+}
+dialog {
+  background: #590608;
+  color: inherit;
+  padding: 30px;
+  border: 1px solid #d7a859;
+  box-shadow:
+    inset 0 0 0 6px #590608,
+    inset 0 0 0 7px #ad642f;
+  border-radius: 15px;
+  width: min(430px, 92vw);
+}
+dialog::backdrop {
+  background: #1b0005bc;
+}
+dialog p {
+  font-size: 15px;
+  text-align: left;
+  margin: 15px auto;
+}
+dialog h2 {
+  font-size: 34px;
+}
+@media (max-aspect-ratio: 1/1) {
+  main:before {
+    background-image: url(/portrait.jpg);
+    background-position: center;
+  }
+  main:after {
+    background: #38000435;
+  }
+  .kicker {
+    font-size: 16px;
+  }
+  .kicker:before,
+  .kicker:after {
+    width: 58px;
+  }
+  h1 {
+    font-size: clamp(38px, 12.5vw, 68px);
+  }
+  .actions:has(.secondary) button {
+    min-width: 0;
+    font-size: 19px;
+    padding: 16px 22px;
+  }
+  .actions:has(.secondary) .primary {
+    padding-inline: 32px;
+  }
+  .actions:has(.secondary) .primary:before {
+    left: 10px;
+  }
+  .actions:has(.secondary) .primary:after {
+    right: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+}
+
+/* Anchor both ends of the portrait on tall screens without stretching the art. */
+@media (max-aspect-ratio: 10/19) {
+  main:before {
+    background: url(/portrait.jpg) center top / 100% auto no-repeat;
+    mask-image: linear-gradient(black 40%, transparent 55%);
+  }
+  main {
+    background:
+      linear-gradient(#530205 52%, transparent 77%),
+      #500306 url(/portrait.jpg) center bottom / 100% auto no-repeat;
+  }
+}
+.sound {
+  position: absolute;
+  z-index: 1;
+  top: max(12px, env(safe-area-inset-top));
+  right: 16px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #f6ca7c99;
+  background: #460504cd;
+  color: #ffe5a0;
+  border-radius: 50%;
+}
+@media (max-width: 600px) {
+  main.playing,
+  main.recap {
+    padding-top: 58px;
+  }
+}
