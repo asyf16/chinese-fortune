@@ -40,10 +40,29 @@ export type Game = {
   ended: boolean
 }
 
-export function shuffle(cards: Card[], random = Math.random) {
+// Draw random bytes in batches. Discard the incomplete range at the end
+// so every possible swap index corresponds to the same number of bytes.
+function randomIndexSource() {
+  const bytes = new Uint8Array(64)
+  let cursor = bytes.length
+  return (size: number) => {
+    const limit = 256 - (256 % size)
+    while (true) {
+      if (cursor === bytes.length) {
+        crypto.getRandomValues(bytes)
+        cursor = 0
+      }
+      const value = bytes[cursor++]
+      if (value < limit) return value % size
+    }
+  }
+}
+
+export function shuffle(cards: Card[], pickIndex = randomIndexSource()) {
+  if (cards.length > 256) throw new RangeError('Deck exceeds 256 cards')
   const result = [...cards]
   for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1))
+    const j = pickIndex(i + 1)
     ;[result[i], result[j]] = [result[j], result[i]]
   }
   return result
@@ -122,6 +141,10 @@ export function readRanking(hash: string) {
 
 export function fortuneHash(order: number[]) {
   return '#fortune=' + order.map((month) => month.toString(12)).join('')
+}
+
+export function fortuneUrl(order: number[]) {
+  return 'https://www.twelvemonths.space/' + fortuneHash(order)
 }
 
 export function monthLabel(index: number, count: number) {

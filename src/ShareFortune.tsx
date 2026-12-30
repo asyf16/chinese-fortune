@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { fortune, fortuneHash, monthLabel, months } from './game'
+import { fortune, fortuneUrl, monthLabel, months } from './game'
 
 // Render a portrait keepsake independent of the screen size or browser controls.
 async function renderFortune(order: number[]) {
@@ -81,7 +81,7 @@ export default function ShareFortune({
   const [image, setImage] = useState<File>()
   const [message, setMessage] = useState('')
   const [manual, setManual] = useState(false)
-  const url = location.origin + location.pathname + fortuneHash(order)
+  const url = fortuneUrl(order)
   const fileShare = image && navigator.canShare?.({ files: [image] })
 
   useEffect(() => {

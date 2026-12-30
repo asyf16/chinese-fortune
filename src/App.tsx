@@ -28,9 +28,15 @@ function Face({ card }: { card: Card }) {
   const red = card.suit === '♥' || card.suit === '♦'
   return (
     <span className={'face ' + (red ? 'red' : '')}>
-      <b>{ranks[card.month]}</b>
+      <b>
+        {ranks[card.month]}
+        {card.suit}
+      </b>
       <strong>{card.suit}</strong>
-      <b>{ranks[card.month]}</b>
+      <b>
+        {ranks[card.month]}
+        {card.suit}
+      </b>
     </span>
   )
 }
@@ -137,44 +143,48 @@ function Board({
     const result = draw(game)
     const source = piles.current[game.active]!
     const target = piles.current[result.active]!
-    const from = source.getBoundingClientRect()
-    const to = target.getBoundingClientRect()
+    const bottom = source.querySelector<HTMLElement>('.layer')!
+    const front = target.querySelector<HTMLElement>('.front')!
+    const from = bottom.getBoundingClientRect()
+    const to = front.getBoundingClientRect()
     const flying = flight.current!
+    const duration = reduced() ? 1 : 800
+
+    // Pull the actual back card out from under the stack, toward the table center.
+    const slide = from.left + from.width / 2 < innerWidth / 2 ? 1 : -1
+    const exit = `translate(${slide * 103}%, -12%) rotate(${slide * 6}deg)`
+    const pullOut = bottom.animate(
+      [{ transform: 'none' }, { transform: exit }],
+      { duration: duration * 0.2, easing: 'ease-in', fill: 'forwards' },
+    )
+    await pullOut.finished
+    bottom.style.visibility = 'hidden'
+    pullOut.cancel()
+
     Object.assign(flying.style, {
       left: from.left + 'px',
       top: from.top + 'px',
       width: from.width + 'px',
+      visibility: 'visible',
     })
-    const centerX = (innerWidth - from.width) / 2 - from.left
-    const centerY = (innerHeight - from.height) / 2 - from.top
-    const reveal =
-      'translate(' +
-      centerX +
-      'px,' +
-      centerY +
-      'px) rotateY(180deg) scale(' +
-      Math.max(1.25, 112 / from.width) +
-      ')'
-    const bottom = source.firstElementChild as HTMLElement
-    bottom.style.visibility = 'hidden'
-    flying.style.visibility = 'visible'
+    const x = (innerWidth - from.width) / 2 - from.left
+    const y = (innerHeight - from.height) / 2 - from.top
+    const scale = Math.max(1.25, 112 / from.width)
+    const reveal = `translate(${x}px, ${y}px) rotate(0deg) rotateY(180deg) scale(${scale})`
+    const landing = `translate(${to.left - from.left}px, ${to.top - from.top}px) rotate(0deg) rotateY(180deg)`
+
+    // Make space for the incoming card without moving the month labels.
+    target.classList.add('receiving')
     await flying.animate(
       [
-        { transform: 'translateY(8px) rotateY(0deg)' },
-        { transform: 'translateY(26%) rotateY(40deg)', offset: 0.16 },
-        { transform: reveal, offset: 0.47 },
-        { transform: reveal, offset: 0.68 },
-        {
-          transform:
-            'translate(' +
-            (to.left - from.left) +
-            'px,' +
-            (to.top - from.top) +
-            'px) rotateY(180deg)',
-        },
+        { transform: exit + ' rotateY(0deg)' },
+        { transform: reveal, offset: 0.38 },
+        { transform: reveal, offset: 0.62 },
+        { transform: landing },
       ],
-      { duration: reduced() ? 1 : 760, easing: 'ease-in-out' },
+      { duration: duration * 0.8, easing: 'ease-in-out' },
     ).finished
+    target.classList.remove('receiving')
     bottom.style.visibility = 'visible'
     flying.style.visibility = 'hidden'
     setGame(result)
@@ -200,9 +210,11 @@ function Board({
   return (
     <section className="table">
       {celebrate && <LuckyMonth game={game} onContinue={continueReading} />}
-      <div className="kicker" lang="zh">十二月算命</div>
+      <div className="kicker" lang="zh">
+        十二月算命
+      </div>
       <h1 aria-live="polite">Draw from {months[game.active]}</h1>
-      <p>{game.lucky.length} of 12 lucky months</p>
+      <p>{game.lucky.length} of 12 lucky months revealed</p>
       <div className="grid">
         {game.piles.map(({ down, up }, i) => {
           const active = game.active === i
@@ -220,16 +232,15 @@ function Board({
                   piles.current[i] = el
                 }}
                 disabled={!active || busy}
-                aria-label={'Draw from ' + months[i]}
+                aria-label={`Draw from ${months[i]}, ${down.length} face down, ${up.length} face up`}
                 onClick={pull}
               >
                 {cards.map((card, j) => (
                   <span
                     key={j}
-                    className="layer"
+                    className={j === cards.length - 1 ? 'layer front' : 'layer'}
                     style={{
-                      transform:
-                        'translateY(' + (cards.length - j - 1) * 3 + 'px)',
+                      bottom: `calc(${cards.length - j - 1} * var(--step))`,
                     }}
                   >
                     {card && <Face card={card} />}
@@ -400,7 +411,9 @@ function App() {
           <div className="kicker" lang="zh">
             十二月算命
           </div>
-          <h1>Twelve Months <span>of Fortune</span></h1>
+          <h1>
+            Twelve Months <span>of Fortune</span>
+          </h1>
           <p>
             {sealed
               ? 'Discover your luck for the year ahead, the Chinese way.'
@@ -480,25 +493,30 @@ function App() {
           <span aria-hidden="true">?</span> How to play
         </button>
       )}
-      <dialog ref={rules} aria-label="How to play">
+      <dialog className="rules" ref={rules} aria-label="How to play">
         <div className="kicker">福</div>
         <h2>How to play</h2>
         <p>
-          Open the pack and shuffle at least once. Deal the 48 cards into twelve
-          piles of four.
+          <strong lang="zh">十二月算命</strong> is an old Chinese New Year
+          tradition. Open a fresh deck to discover your luckiest months in the
+          year ahead.
         </p>
         <p>
-          Start with January. Tap the marked pile to reveal its bottom card. The
-          card lands face up on its month. Draw there next.
+          Shuffle as often as you like, then tap <strong>Tell Fortune</strong> to
+          deal four cards per month.
         </p>
         <p>
-          Aces mean January, 2–10 mean February through October, Jacks mean
-          November and Queens mean December.
+          Tap January to draw the first card. Each card you draw points to the
+          next month. Draw a 4? Follow the arrow to April.
         </p>
         <p>
-          Collect four matching cards to make a month lucky. The earlier it
-          fills, the luckier it is. The fourth ace ends the reading. Unfinished
-          months are unlucky.
+          Four face-up cards make a month lucky. The earlier you complete a
+          month, the luckier it is.
+        </p>
+        <p>
+          <strong>Beware of aces!</strong> The fourth ace completes January and
+          ends your reading. Unrevealed months will be unlucky. For a perfect
+          year, finish the other eleven months before you draw the last ace!
         </p>
         <form method="dialog">
           <button className="primary" aria-label="Got it">
