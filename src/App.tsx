@@ -19,8 +19,30 @@ import { playSound, muteSounds } from './sound'
 import { Chinese, initialChinese, useLanguage } from './language'
 import './App.css'
 
-type Stage =
-  'sealed' | 'opening' | 'ready' | 'shuffling' | 'playing' | 'ending' | 'recap'
+type Stage = 'intro' | 'shuffling' | 'ready' | 'playing' | 'recap'
+
+function Scenery() {
+  return (
+    <div className="scenery" aria-hidden="true">
+      <div className="valley" />
+      <div className="branch left" />
+      <div className="branch right" />
+      <div className="petals">
+        {Array.from({ length: 8 }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              left: (i < 4 ? 4 : 52) + i * 6 + '%',
+              animationDelay: -i * 3.7 + 's',
+              animationDuration: 11 + (i % 3) * 2 + 's',
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 const reduced = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const pause = (ms: number) =>
@@ -90,8 +112,8 @@ function LuckyMonth({
       <h2 id="lucky-title">
         {game.ended
           ? zh
-            ? '游戏结束'
-            : 'Game Over'
+            ? '运势揭晓'
+            : 'Reading complete'
           : zh
             ? `${month}是你的幸运月！`
             : `${month} is lucky!`}
@@ -101,7 +123,7 @@ function LuckyMonth({
           zh ? (
             '你的新年运势已揭晓'
           ) : (
-            'Your fortune is completed'
+            'The fourth ace has turned up.'
           )
         ) : zh ? (
           rank === 1 ? (
@@ -143,6 +165,7 @@ function Board({
   const [celebrate, setCelebrate] = useState(false)
   const piles = useRef<(HTMLButtonElement | null)[]>([])
   const flight = useRef<HTMLDivElement>(null)
+  const drawButton = useRef<HTMLButtonElement>(null)
   const next = game.piles[game.active].down[0]
 
   useLayoutEffect(() => {
@@ -161,8 +184,8 @@ function Board({
           { transform: 'none', opacity: 1 },
         ],
         {
-          duration: reduced() ? 1 : 410,
-          delay: reduced() ? 0 : i * 48,
+          duration: reduced() ? 1 : 310,
+          delay: reduced() ? 0 : i * 27,
           easing: 'ease-out',
           fill: 'backwards',
         },
@@ -184,7 +207,8 @@ function Board({
     const from = bottom.getBoundingClientRect()
     const to = front.getBoundingClientRect()
     const flying = flight.current!
-    const duration = reduced() ? 1 : 800
+    const duration = reduced() ? 1 : 540
+    const followFocus = source.matches(':focus-visible')
 
     // Pull the actual back card out from under the stack, toward the table center.
     const slide = from.left + from.width / 2 < innerWidth / 2 ? 1 : -1
@@ -229,8 +253,8 @@ function Board({
       setCelebrate(true)
     } else {
       setBusy(false)
-      if (source.matches(':focus-visible'))
-        requestAnimationFrame(() => target.focus())
+      if (followFocus)
+        requestAnimationFrame(() => target.focus({ preventScroll: true }))
     }
   }
 
@@ -238,9 +262,10 @@ function Board({
     if (game.ended) return finish(game)
     setCelebrate(false)
     setBusy(false)
-    requestAnimationFrame(() =>
-      piles.current[game.active]?.focus({ preventScroll: true }),
-    )
+    requestAnimationFrame(() => {
+      if (document.activeElement !== drawButton.current)
+        piles.current[game.active]?.focus({ preventScroll: true })
+    })
   }
 
   return (
@@ -255,11 +280,18 @@ function Board({
           : `Draw from ${months[game.active]}`}
       </h1>
       <p className="reading-progress">
-        <strong>
-          {zh
-            ? `已揭晓 ${game.lucky.length} 个幸运月（共 12 个月）`
-            : `${game.lucky.length} of 12 lucky months revealed`}
-        </strong>
+        <span>
+          <b>✦</b> {zh ? '幸运月' : 'Lucky months'}{' '}
+          <strong>{game.lucky.length} / 12</strong>
+        </span>
+        <span
+          title={
+            zh ? '集齐四张 A，游戏结束' : 'The fourth ace ends the reading'
+          }
+        >
+          {zh ? '已抽到的 A' : 'Aces drawn'}{' '}
+          <strong>{game.piles[0].up.length} / 4</strong>
+        </span>
       </p>
       <div className="grid">
         {game.piles.map(({ down, up }, i) => {
@@ -277,7 +309,8 @@ function Board({
                 ref={(el) => {
                   piles.current[i] = el
                 }}
-                disabled={!active || busy}
+                disabled={!active}
+                aria-disabled={!active || busy}
                 aria-label={
                   zh
                     ? `从${months[i]}抽牌，${down.length} 张朝下，${up.length} 张朝上`
@@ -299,7 +332,7 @@ function Board({
                 {active && !busy && <span className="pointer">↓</span>}
               </button>
               <div>
-                {lucky && '✦ '}
+                {lucky && <span aria-hidden="true">✦ </span>}
                 {months[i]}
               </div>
               <small>
@@ -309,6 +342,14 @@ function Board({
           )
         })}
       </div>
+      <button
+        ref={drawButton}
+        className="primary draw"
+        onClick={pull}
+        aria-disabled={busy}
+      >
+        {zh ? '抽一张牌' : 'Draw a card'}
+      </button>
       {next && (
         <div ref={flight} className="flight">
           <span className="back" />
@@ -341,7 +382,7 @@ function Recap({ order, reset }: { order: number[]; reset: () => void }) {
       <h2>
         {zh
           ? `新的一年，12 个月中有 ${count} 个幸运月`
-          : `You will experience ${count} of 12 lucky months`}
+          : `You have ${count} lucky ${count === 1 ? 'month' : 'months'} this year`}
       </h2>
       <ol>
         {order.map((month, i) => {
@@ -404,9 +445,16 @@ function App() {
     }
   }
 
-  const [muted, setMuted] = useState(false)
+  const [muted, setMuted] = useState(() => {
+    try {
+      return localStorage.getItem('muted') === 'true'
+    } catch {
+      return false
+    }
+  })
+  useLayoutEffect(() => muteSounds(muted), [muted])
   const [result, setResult] = useState(() => readRanking(location.hash))
-  const [stage, setStage] = useState<Stage>(result ? 'recap' : 'sealed')
+  const [stage, setStage] = useState<Stage>(result ? 'recap' : 'intro')
   const [cards, setCards] = useState(deck)
   useEffect(() => {
     function openSharedReading() {
@@ -421,35 +469,33 @@ function App() {
     return () => window.removeEventListener('hashchange', openSharedReading)
   }, [])
   const rules = useRef<HTMLDialogElement>(null)
-  const sealed = stage === 'sealed' || stage === 'opening'
   const shuffled = cards !== deck
-
-  async function unpack() {
-    void playSound('shuffle')
-    setStage('opening')
-    await pause(1050)
-    setStage('ready')
-  }
 
   async function mix() {
     void playSound('shuffle')
     setStage('shuffling')
     const mixed = shuffle(cards)
-    await pause(800)
+    await pause(620)
+    if (readRanking(location.hash)) return
     setCards(mixed)
     setStage('ready')
   }
 
-  async function finish(game: Game) {
+  function finish(game: Game) {
     setResult(ranking(game))
-    setStage('ending')
-    await pause(1550)
     setStage('recap')
+  }
+
+  function start() {
+    if (stage === 'shuffling') return
+    if (shuffled) setStage('playing')
+    else void mix()
   }
 
   return (
     <Chinese.Provider value={zh}>
       <main className={stage}>
+        <Scenery />
         <button
           className="sound"
           aria-label={
@@ -462,8 +508,12 @@ function App() {
                 : 'Mute sound'
           }
           onClick={() => {
-            muteSounds(!muted)
             setMuted(!muted)
+            try {
+              localStorage.setItem('muted', String(!muted))
+            } catch {
+              // The control works for this session without storage.
+            }
           }}
         >
           <svg
@@ -485,11 +535,6 @@ function App() {
         </button>
         {stage === 'playing' ? (
           <Board cards={cards} finish={finish} />
-        ) : stage === 'ending' ? (
-          <section className="end">
-            <div className="kicker">福</div>
-            <h1>{zh ? '新年运势揭晓' : 'Reading complete'}</h1>
-          </section>
         ) : stage === 'recap' ? (
           <Recap
             key={location.hash}
@@ -502,7 +547,7 @@ function App() {
                   location.pathname + location.search,
                 )
               setCards(deck)
-              setStage('sealed')
+              setStage('intro')
             }}
           />
         ) : (
@@ -515,105 +560,114 @@ function App() {
                 '十二月算命'
               ) : (
                 <>
-                  Twelve Months <span>of Fortune</span>
+                  Twelve Months{' '}
+                  <span>
+                    <em>of</em> Fortune
+                  </span>
                 </>
               )}
             </h1>
-            <p>
-              {sealed
+            <p aria-live="polite">
+              {shuffled
                 ? zh
+                  ? '牌洗好了，看看哪几个月最走运吧。'
+                  : 'Your cards are ready. Let’s find your lucky months.'
+                : zh
                   ? '新年抽张牌，看看哪几个月你最走运。'
-                  : 'Discover your luck for the year ahead, the Chinese way.'
-                : shuffled
-                  ? zh
-                    ? '可以再洗一次牌，也可以开始算运势。'
-                    : 'Shuffle again or begin your reading.'
-                  : zh
-                    ? '先洗一洗牌，再看看新年的运势。'
-                    : 'Shuffle the cards to begin your reading.'}
+                  : 'Discover your luckiest months for the year ahead.'}
             </p>
-            <div className="display" aria-hidden="true">
-              <div className="halo" />
-              {Array.from({ length: 16 }, (_, i) => (
-                <i
-                  key={i}
-                  style={{
-                    transform:
-                      'rotate(' +
-                      i * 22.5 +
-                      'deg) translateY(' +
-                      (i % 3 === 0 ? 0 : 9) +
-                      '%)',
-                    animationDelay: i * 0.21 + 's',
-                  }}
-                >
-                  ✦
-                </i>
-              ))}
-              <div className="pack">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <div key={i} className="packet">
-                    <div className="back" />
-                  </div>
-                ))}
-                {sealed && (
-                  <div className="wrapper">
-                    <div className="lid" />
-                    <div className="back" />
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="actions">
-              {sealed ? (
-                <button
-                  aria-label={zh ? '开始' : 'Start'}
-                  className="primary"
-                  disabled={stage === 'opening'}
-                  onClick={unpack}
-                >
-                  {zh ? '开始' : 'Start'}
-                </button>
-              ) : (
-                <>
-                  <button
-                    aria-label={zh ? '洗牌' : 'Shuffle'}
-                    className={shuffled ? 'secondary' : 'primary'}
-                    disabled={stage !== 'ready'}
-                    onClick={mix}
-                  >
-                    {zh ? '洗牌' : 'Shuffle'}
-                  </button>
-                  {shuffled && (
-                    <button
-                      aria-label={zh ? '算运势' : 'Tell Fortune'}
-                      className="primary"
-                      disabled={stage !== 'ready'}
-                      onClick={() => setStage('playing')}
+            <button
+              className="deck-action"
+              aria-disabled={stage === 'shuffling'}
+              onClick={start}
+            >
+              <span className="display" aria-hidden="true">
+                <span className="halo" />
+                <span className="pack">
+                  {[-2, -1, 2, 1, 0].map((i) => (
+                    <span
+                      key={i}
+                      className="packet"
+                      style={{
+                        transform: `translate(${i * 51}%, ${i * i * 6}%) rotate(${i * 16}deg)`,
+                      }}
                     >
-                      {zh ? '算运势' : 'Tell Fortune'}
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
+                      <span className="back" />
+                    </span>
+                  ))}
+                </span>
+              </span>
+              <span className="primary">
+                {shuffled
+                  ? zh
+                    ? '算运势'
+                    : 'Begin reading'
+                  : zh
+                    ? '洗牌'
+                    : 'Shuffle cards'}
+                <svg
+                  width="23"
+                  height="20"
+                  viewBox="0 0 24 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 10H21M14 3L21 10 14 17" />
+                </svg>
+              </span>
+            </button>
           </section>
         )}
-        {stage === 'playing' && (
-          <p className="game-tip">
-            {zh
-              ? '集齐四张牌的月份就是幸运月。集齐一月，游戏结束。'
-              : 'Each month you complete is lucky, but completing January ends the game.'}
-          </p>
-        )}
-        {stage !== 'ending' && (
+        <div className="footer">
+          {stage === 'playing' && (
+            <p className="game-tip">
+              {zh
+                ? '集齐四张牌就是幸运月。第四张 A 结束游戏。'
+                : 'Four matching cards make a lucky month. The fourth ace ends the reading.'}
+            </p>
+          )}
+          {shuffled && (stage === 'ready' || stage === 'shuffling') && (
+            <button
+              className="help"
+              disabled={stage === 'shuffling'}
+              onClick={mix}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M3 12a9 9 0 1 0 3-6L3 9m0-6v6h6" />
+              </svg>
+              {zh ? '再洗一次' : 'Shuffle again'}
+            </button>
+          )}
           <button className="help" onClick={() => rules.current?.showModal()}>
-            <span aria-hidden="true">?</span>{' '}
-            <span className="help-label">
-              {zh ? '玩法说明' : 'How to play'}
-            </span>
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.65"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+            </svg>
+            {zh ? '玩法说明' : 'How to play'}
           </button>
-        )}
+        </div>
         <button
           className="language"
           onClick={switchLanguage}
@@ -631,57 +685,67 @@ function App() {
         >
           <div className="kicker">福</div>
           <h2>{zh ? '玩法说明' : 'How to play'}</h2>
-          {zh ? (
-            <>
-              <p>
-                <strong>十二月算命</strong>
-                是过年时的一种老习俗。拆一副新牌，看看新的一年里，哪几个月最走运。
-              </p>
-              <p>
-                至少洗一次牌，想洗几次都行。点<strong>算运势</strong>
-                ，每个月会分到四张牌。
-              </p>
-              <p>
-                从一月开始，每次抽最底下的一张牌。抽到几，就把牌翻开放到几月的牌堆上，再跟着箭头从那一堆抽牌。比如抽到
-                4，下一张就从四月抽。A 代表一月，J 代表十一月，Q 代表十二月。
-              </p>
-              <p>
-                集齐四张正面朝上的牌，这个月就是你的幸运月。越早集齐，运气越好。
-              </p>
-              <p>
-                <strong>小心抽到 A！</strong>第四张 A
-                一出现，一月就集齐了，游戏也随之结束。还没集齐的月份就不太走运了。要是能在最后一张
-                A 出现前集齐其余十一个月，你就能月月走好运！
-              </p>
-            </>
-          ) : (
-            <>
-              <p>
-                <strong lang="zh">十二月算命</strong> is an old Chinese New Year
-                tradition. Open a fresh deck to discover your luckiest months in
-                the year ahead.
-              </p>
-              <p>
-                Shuffle as often as you like, then tap{' '}
-                <strong>{zh ? '算运势' : 'Tell Fortune'}</strong> to deal four
-                cards per month.
-              </p>
-              <p>
-                Tap January to draw the first card. Each card you draw points to
-                the next month. Draw a 4? Follow the arrow to April.
-              </p>
-              <p>
-                Four face-up cards make a month lucky. The earlier you complete
-                a month, the luckier it is.
-              </p>
-              <p>
-                <strong>Beware of aces!</strong> The fourth ace completes
-                January and ends your reading. Unrevealed months will be
-                unlucky. For a perfect year, finish the other eleven months
-                before you draw the last ace!
-              </p>
-            </>
-          )}
+          <p>
+            {zh
+              ? '十二月算命是过年时的一种老习俗。新年抽张牌，看看哪几个月最走运。'
+              : 'In this Chinese New Year tradition, a deck of cards reveals your luckiest months.'}
+          </p>
+          <ol>
+            <li>
+              {zh ? (
+                <>
+                  先<strong>洗牌</strong>，再点<strong>算运势</strong>
+                  。每个月会分到四张牌。
+                </>
+              ) : (
+                <>
+                  Shuffle as often as you like. Tap{' '}
+                  <strong>Begin reading</strong> to deal four cards to each
+                  month.
+                </>
+              )}
+            </li>
+            <li>
+              {zh ? (
+                <>
+                  从一月开始，点亮起的牌堆或<strong>抽一张牌</strong>
+                  。抽到几就去几月，A、J、Q 分别代表一月、十一月、十二月。
+                </>
+              ) : (
+                <>
+                  Tap the highlighted pile or <strong>Draw a card</strong>. Each
+                  card leads to a month. A 4 goes to April, a jack to November
+                  and a queen to December.
+                </>
+              )}
+            </li>
+            <li>
+              {zh ? (
+                <>
+                  集齐四张正面朝上的牌就是<strong>幸运月</strong>
+                  。越早集齐，运气越好。
+                </>
+              ) : (
+                <>
+                  Four face-up cards make a <strong>lucky month</strong>. The
+                  first one you complete is your luckiest.
+                </>
+              )}
+            </li>
+            <li>
+              {zh ? (
+                <>
+                  第四张 <strong>A</strong>{' '}
+                  集齐一月，游戏结束。看看你能集齐几个月！
+                </>
+              ) : (
+                <>
+                  Aces go to January. The <strong>fourth ace</strong> ends your
+                  reading. How many months can you finish before then?
+                </>
+              )}
+            </li>
+          </ol>
           <form method="dialog">
             <button className="primary" aria-label={zh ? '知道了' : 'Got it'}>
               {zh ? '知道了' : 'Got it'}

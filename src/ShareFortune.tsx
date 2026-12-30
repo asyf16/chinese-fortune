@@ -19,19 +19,28 @@ async function renderFortune(order: number[], heading: string, zh: boolean) {
   canvas.width = 1080
   canvas.height = 1350
   const ctx = canvas.getContext('2d')!
-  const bg = new Image()
-  await new Promise<void>((resolve, reject) => {
-    bg.onload = () => resolve()
-    bg.onerror = reject
-    bg.src = '/landscape.jpg'
-  })
-  ctx.drawImage(bg, 0, 0, 1080, 1350)
-  ctx.fillStyle = '#3500068a'
+  const blossoms = new Image()
+  const valley = new Image()
+  blossoms.src = '/blossoms.svg'
+  valley.src = '/valley.svg'
+  await Promise.all([blossoms.decode(), valley.decode()])
+
+  const sky = ctx.createRadialGradient(540, 600, 0, 540, 600, 820)
+  sky.addColorStop(0, '#851220')
+  sky.addColorStop(1, '#400315')
+  ctx.fillStyle = sky
   ctx.fillRect(0, 0, 1080, 1350)
+  ctx.drawImage(valley, 0, 1050, 1080, 300)
   ctx.strokeStyle = '#e4b761'
   ctx.lineWidth = 2
   ctx.strokeRect(32, 32, 1016, 1286)
   ctx.strokeRect(40, 40, 1000, 1270)
+  ctx.save()
+  ctx.drawImage(blossoms, 0, 0, 250, 353)
+  ctx.translate(1080, 0)
+  ctx.scale(-1, 1)
+  ctx.drawImage(blossoms, 0, 0, 250, 353)
+  ctx.restore()
   const gold = '#ffdc83'
   const cream = '#fff1d7'
   ctx.textAlign = 'center'
@@ -41,16 +50,16 @@ async function renderFortune(order: number[], heading: string, zh: boolean) {
     `✦   ${heading || (zh ? '十二月算命' : 'TWELVE MONTHS OF FORTUNE')}   ✦`,
     540,
     144,
-    840,
+    650,
   )
-  ctx.font = 'bold 84px Georgia'
-  ctx.fillText(title, 540, 272)
+  ctx.font = '600 94px "Cormorant Garamond", Georgia, serif'
+  ctx.fillText(title, 540, 272, 770)
   ctx.fillStyle = cream
   ctx.font = '39px Georgia'
   ctx.fillText(
     zh
       ? `新的一年，12 个月中有 ${count} 个幸运月`
-      : `You will experience ${count} of 12 lucky months`,
+      : `You have ${count} lucky ${count === 1 ? 'month' : 'months'} this year`,
     540,
     358,
   )
@@ -84,12 +93,12 @@ async function renderFortune(order: number[], heading: string, zh: boolean) {
   ctx.fillStyle = gold
   ctx.font = '50px serif'
   ctx.fillText('福', 540, 1240)
-  const png = atob(canvas.toDataURL('image/png').split(',')[1])
-  const bytes = new Uint8Array(png.length)
-  for (let i = 0; i < png.length; i++) bytes[i] = png.charCodeAt(i)
-  return new File([bytes], 'twelve-months-of-fortune.png', {
-    type: 'image/png',
+  const png = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) =>
+      blob ? resolve(blob) : reject(new Error('PNG export failed')),
+    )
   })
+  return new File([png], 'twelve-months-of-fortune.png', { type: 'image/png' })
 }
 
 const images = new WeakMap<
