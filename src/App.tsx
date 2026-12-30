@@ -19,7 +19,7 @@ import { playSound, muteSounds } from './sound'
 import { Chinese, initialChinese, useLanguage } from './language'
 import './App.css'
 
-type Stage = 'intro' | 'shuffling' | 'ready' | 'playing' | 'recap'
+type Stage = 'sealed' | 'opening' | 'shuffling' | 'ready' | 'playing' | 'recap'
 
 function Scenery() {
   return (
@@ -435,7 +435,7 @@ function App() {
   })
   useLayoutEffect(() => muteSounds(muted), [muted])
   const [result, setResult] = useState(() => readRanking(location.hash))
-  const [stage, setStage] = useState<Stage>(result ? 'recap' : 'intro')
+  const [stage, setStage] = useState<Stage>(result ? 'recap' : 'sealed')
   const [cards, setCards] = useState(deck)
   useEffect(() => {
     function openSharedReading() {
@@ -450,14 +450,27 @@ function App() {
     return () => window.removeEventListener('hashchange', openSharedReading)
   }, [])
   const rules = useRef<HTMLDialogElement>(null)
+  const sealed = stage === 'sealed' || stage === 'opening'
+  const busy = stage === 'opening' || stage === 'shuffling'
   const shuffled = cards !== deck
-  const startLabel = shuffled
+  const startLabel = sealed
     ? zh
-      ? '算运势'
-      : 'Tell fortune'
-    : zh
-      ? '洗牌'
-      : 'Shuffle cards'
+      ? '开始'
+      : 'Start'
+    : shuffled
+      ? zh
+        ? '算运势'
+        : 'Tell fortune'
+      : zh
+        ? '洗牌'
+        : 'Shuffle cards'
+
+  async function unpack() {
+    void playSound('shuffle')
+    setStage('opening')
+    await pause(1100)
+    setStage((current) => (current === 'opening' ? 'ready' : current))
+  }
 
   async function mix() {
     void playSound('shuffle')
@@ -475,8 +488,9 @@ function App() {
   }
 
   function start() {
-    if (stage === 'shuffling') return
-    if (shuffled) setStage('playing')
+    if (busy) return
+    if (sealed) void unpack()
+    else if (shuffled) setStage('playing')
     else void mix()
   }
 
@@ -535,7 +549,7 @@ function App() {
                   location.pathname + location.search,
                 )
               setCards(deck)
-              setStage('intro')
+              setStage('sealed')
             }}
           />
         ) : (
@@ -556,13 +570,17 @@ function App() {
               )}
             </h1>
             <p aria-live="polite">
-              {shuffled
+              {sealed
                 ? zh
-                  ? '牌洗好了，看看哪几个月最走运吧。'
-                  : 'Your cards are ready. Let’s find your lucky months.'
-                : zh
-                  ? '新年抽张牌，看看哪几个月你最走运。'
-                  : 'Discover your luckiest months for the year ahead.'}
+                  ? '拆开一副新牌，看看哪几个月你最走运。'
+                  : 'Open a fresh pack to discover your luckiest months.'
+                : shuffled
+                  ? zh
+                    ? '牌洗好了，看看哪几个月最走运吧。'
+                    : 'Your cards are ready. Let’s find your lucky months.'
+                  : zh
+                    ? '先洗一洗新牌，再看看新年的运势。'
+                    : 'Shuffle your new deck to begin your reading.'}
             </p>
             <div className="deck-action">
               <label
@@ -577,12 +595,23 @@ function App() {
                       key={i}
                       className="packet"
                       style={{
-                        transform: `translate(${i * 51}%, ${i * i * 6}%) rotate(${i * 16}deg)`,
+                        transform:
+                          stage === 'sealed'
+                            ? 'none'
+                            : `translate(${i * 51}%, ${i * i * 6}%) rotate(${i * 16}deg)`,
                       }}
                     >
                       <span className="back" />
                     </span>
                   ))}
+                  {sealed && (
+                    <>
+                      <span className="sleeve" />
+                      <span className="lid">
+                        <span className="seal">✦</span>
+                      </span>
+                    </>
+                  )}
                 </span>
               </label>
               <div className="actions">
@@ -612,23 +641,25 @@ function App() {
                   id="deck-start"
                   className="primary"
                   aria-label={startLabel}
-                  aria-disabled={stage === 'shuffling'}
+                  aria-disabled={busy}
                   onClick={start}
                 >
                   {startLabel}
-                  <svg
-                    width="23"
-                    height="20"
-                    viewBox="0 0 24 20"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M3 10H21M14 3L21 10 14 17" />
-                  </svg>
+                  {!sealed && (
+                    <svg
+                      width="23"
+                      height="20"
+                      viewBox="0 0 24 20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 10H21M14 3L21 10 14 17" />
+                    </svg>
+                  )}
                 </button>
               </div>
             </div>
@@ -684,14 +715,15 @@ function App() {
             <li>
               {zh ? (
                 <>
-                  先<strong>洗牌</strong>，再点<strong>算运势</strong>
+                  点<strong>开始</strong>拆开新牌，洗牌后再点
+                  <strong>算运势</strong>
                   。每个月会分到四张牌。
                 </>
               ) : (
                 <>
-                  Shuffle as often as you like. Tap{' '}
-                  <strong>Tell fortune</strong> to deal four cards to each
-                  month.
+                  Tap <strong>Start</strong> to open a fresh pack. Shuffle as
+                  often as you like, then tap <strong>Tell fortune</strong> to
+                  deal four cards to each month.
                 </>
               )}
             </li>

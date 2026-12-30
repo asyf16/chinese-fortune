@@ -94,7 +94,7 @@
 .packet .back {
   inset: 1.2% 1.8%;
 }
-.packet:not(:last-child) .back:after {
+.packet:has(+ .packet) .back:after {
   content: '';
   position: absolute;
   inset: 0;
@@ -105,15 +105,142 @@
   transform: scaleX(-1);
 }
 @media (hover: hover) {
-  .deck-action:has(.display:hover, .primary:hover) .packet:last-child {
+  .ready .deck-action:has(.display:hover, .primary:hover) .packet:last-child {
     translate: 0 -5%;
   }
-  .deck-action:has(.display:hover, .primary:hover) .packet:nth-child(-n + 2) {
+  .ready
+    .deck-action:has(.display:hover, .primary:hover)
+    .packet:nth-child(-n + 2) {
     translate: -4% 0;
   }
-  .deck-action:has(.display:hover, .primary:hover) .packet:nth-child(3),
-  .deck-action:has(.display:hover, .primary:hover) .packet:nth-child(4) {
+  .ready .deck-action:has(.display:hover, .primary:hover) .packet:nth-child(3),
+  .ready .deck-action:has(.display:hover, .primary:hover) .packet:nth-child(4) {
     translate: 4% 0;
+  }
+}
+/* The sealed box tilts as a unit. After the flap opens, the sleeve
+   slides down and the cards lift out before spreading into the fan. */
+.pack {
+  --boxed: translate(2%, 6%) perspective(950px) rotateX(6deg) rotateY(-13deg)
+    rotateZ(-8deg) scale(1.13);
+}
+.sealed .pack {
+  transform: var(--boxed);
+}
+:is(.sealed, .opening) .halo {
+  transform: scaleX(0.7);
+}
+.opening .halo {
+  animation: expand-glow 1.1s ease-out forwards;
+}
+@keyframes expand-glow {
+  0%,
+  55% {
+    transform: scaleX(0.7);
+  }
+  to {
+    transform: none;
+  }
+}
+.sleeve,
+.lid {
+  position: absolute;
+  inset: -2%;
+  border-radius: 4cqw;
+  background: #b2090e url(/card.svg) center / 100% 100% no-repeat;
+}
+.sleeve {
+  box-shadow:
+    -1cqw 1cqw #ec943a,
+    -3cqw 3cqw #a71507,
+    -5cqw 5cqw #891001,
+    -7cqw 7cqw #710800,
+    -7.6cqw 7.6cqw #d37824,
+    -8cqw 11cqw 10cqw #31000488;
+}
+.lid {
+  bottom: auto;
+  height: 21%;
+  background-size: 100% auto;
+  background-position: top;
+  border-radius: 4cqw 4cqw 50% 50% / 4cqw 4cqw 9cqw 9cqw;
+  border-bottom: 1.2cqw solid #ffd778;
+  box-shadow: 0 2cqw 2cqw #50000399;
+  transform-origin: top;
+}
+.seal {
+  position: absolute;
+  left: 39%;
+  bottom: -10cqw;
+  display: grid;
+  place-items: center;
+  width: 22%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffc45d, #ffffbb 42%, #dc8121);
+  border: 1cqw solid #ffde85;
+  box-shadow:
+    inset 0 0 0 1cqw #ac5419,
+    0 1.5cqw 2cqw #6a0909;
+  color: #ad190e;
+  font:
+    15cqw/1 Georgia,
+    serif;
+}
+.opening .seal {
+  animation: unseal 0.23s ease-out forwards;
+}
+.opening .lid {
+  animation: open-lid 0.33s 0.16s ease-out forwards;
+}
+.opening .sleeve {
+  animation: unpack 0.46s 0.42s ease-in forwards;
+}
+.opening .pack {
+  animation: lift 1.1s ease-in-out;
+}
+.opening .packet {
+  animation: fan-out 1.1s ease-out;
+}
+@keyframes unseal {
+  to {
+    transform: translateY(-30%) rotate(30deg) scale(1.45);
+    opacity: 0;
+  }
+}
+@keyframes open-lid {
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: perspective(400px) rotateX(165deg);
+    opacity: 0;
+  }
+}
+@keyframes unpack {
+  45% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(88%);
+    opacity: 0;
+  }
+}
+@keyframes lift {
+  from {
+    transform: translateY(0) var(--boxed);
+  }
+  39% {
+    transform: translateY(7%) var(--boxed);
+  }
+  68% {
+    transform: translateY(-17%) rotate(-5deg);
+  }
+}
+@keyframes fan-out {
+  0%,
+  69% {
+    transform: none;
   }
 }
 .shuffling .packet {
