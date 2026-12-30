@@ -38,13 +38,9 @@ button:disabled,
 button[aria-disabled='true'] {
   cursor: default;
 }
-button:focus-visible,
-.deck-action:focus-visible .primary {
+button:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 4px;
-}
-.deck-action:focus-visible {
-  outline: none;
 }
 main {
   --edge: clamp(16px, 2.5vw, 42px);
@@ -266,17 +262,6 @@ p {
   font-weight: 500;
   text-shadow: 0 1px 4px #480010;
 }
-.help + .help {
-  position: relative;
-}
-.help + .help:before {
-  content: '';
-  position: absolute;
-  left: 0;
-  width: 1px;
-  height: 15px;
-  background: #ffd49066;
-}
 .sound,
 .language {
   position: absolute;
@@ -312,13 +297,13 @@ p {
   }
   button.primary:enabled:hover,
   .secondary:enabled:hover,
-  .deck-action:hover .primary {
+  .deck-action:has(.display:hover) .primary {
     filter: brightness(1.08);
     transform: translateY(-2px);
   }
 }
 .primary:active,
-.deck-action:active .primary {
+.deck-action:has(.display:active) .primary {
   transform: translateY(2px);
 }
 dialog {

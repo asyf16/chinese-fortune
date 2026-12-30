@@ -22,7 +22,8 @@
   display: grid;
   place-items: center;
   position: relative;
-  margin-block: 1.5svh 2svh;
+  margin: 1.5svh auto 2svh;
+  cursor: pointer;
 }
 .halo {
   position: absolute;
@@ -104,14 +105,14 @@
   transform: scaleX(-1);
 }
 @media (hover: hover) {
-  .deck-action:hover .packet:last-child {
+  .deck-action:has(.display:hover, .primary:hover) .packet:last-child {
     translate: 0 -5%;
   }
-  .deck-action:hover .packet:nth-child(-n + 2) {
+  .deck-action:has(.display:hover, .primary:hover) .packet:nth-child(-n + 2) {
     translate: -4% 0;
   }
-  .deck-action:hover .packet:nth-child(3),
-  .deck-action:hover .packet:nth-child(4) {
+  .deck-action:has(.display:hover, .primary:hover) .packet:nth-child(3),
+  .deck-action:has(.display:hover, .primary:hover) .packet:nth-child(4) {
     translate: 4% 0;
   }
 }
@@ -137,10 +138,32 @@
     transform: translate(-66%, -3%) rotate(-16deg);
   }
 }
-.deck-action .primary {
+.deck-action .actions button {
   min-height: clamp(54px, 7.6svh, 68px);
-  min-width: clamp(232px, 19vw, 302px);
+  width: min(44vw, clamp(232px, 19vw, 302px));
+  padding-inline: 10px;
   font-size: clamp(18px, 1.42vw, 22px);
+}
+.deck-action .primary:only-child {
+  min-width: 232px;
+}
+.deck-action .secondary {
+  border-color: var(--gold);
+  box-shadow:
+    0 3px #8f361c,
+    0 9px 20px #2b000660;
+}
+@media (max-width: 530px) {
+  .deck-action .actions button {
+    font-size: clamp(15px, 4.2vw, 18px);
+    gap: 7px;
+    width: calc(50vw - 18px);
+  }
+}
+@media (max-width: 365px) {
+  .deck-action .actions:has(.secondary) svg {
+    display: none;
+  }
 }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   .intro h1 {
@@ -190,19 +213,11 @@
 .reading-progress {
   font-size: 14px;
   margin-top: 6px;
-  display: flex;
-  justify-content: center;
 }
 .reading-progress b,
 .reading-progress strong {
   color: var(--gold);
   font-variant-numeric: tabular-nums;
-}
-.reading-progress span {
-  padding: 0 14px;
-}
-.reading-progress span + span {
-  border-left: 1px solid #f6c67266;
 }
 .grid {
   display: grid;
@@ -218,7 +233,7 @@
 .slot button {
   --step: 18cqw;
   display: block;
-  width: clamp(50px, min(11vw, 20svh - 82px), 124px);
+  width: clamp(50px, min(11vw, 20svh - 72px), 124px);
   aspect-ratio: 100 / 222;
   margin: 0 auto 8px;
 }
@@ -329,12 +344,8 @@
 main.playing {
   padding-block: 12px;
 }
-.draw {
-  margin-top: 22px;
-  min-width: 204px;
-}
 .playing .footer {
-  margin-top: 6px;
+  margin-top: 18px;
 }
 .game-tip {
   font-size: 14px;
@@ -360,7 +371,7 @@ main.playing {
     row-gap: 28px;
   }
   .slot button {
-    width: clamp(37px, min(17vw, 13svh - 56px), 110px);
+    width: clamp(37px, min(17vw, 13svh - 50px), 110px);
     margin-bottom: 4px;
   }
   .slot {
@@ -380,17 +391,11 @@ main.playing {
   .reading-progress {
     font-size: 13px;
   }
-  .reading-progress span {
-    padding-inline: 8px;
-  }
   .pointer {
     width: 24px;
     top: -26px;
     left: calc(50% - 12px);
     font: bold 19px/24px Arial;
-  }
-  .draw {
-    margin-top: 16px;
   }
   .playing .footer {
     margin-top: 10px;
@@ -402,9 +407,6 @@ main.playing {
   }
   .slot button {
     margin-bottom: 4px;
-  }
-  .draw {
-    margin-top: 12px;
   }
 }
 @media (max-height: 625px) {
@@ -422,7 +424,7 @@ main.playing {
     margin-top: 22px;
   }
   .slot button {
-    width: clamp(33px, 6svh, 40px);
+    width: clamp(36px, 7svh, 44px);
     margin-bottom: 2px;
   }
   .pointer {
@@ -434,11 +436,6 @@ main.playing {
   .playing .language,
   .playing .sound {
     bottom: 10px;
-  }
-  .draw {
-    margin-top: 9px;
-    min-height: 44px;
-    padding-block: 8px;
   }
   .playing .footer {
     margin-top: 4px;
@@ -471,8 +468,7 @@ main.playing {
   .intro .display {
     margin-block: 1svh 2svh;
   }
-  .intro .primary,
-  .draw {
+  .intro .deck-action .actions button {
     min-height: 41px;
     padding-block: 8px;
     font-size: 16px;
@@ -489,7 +485,7 @@ main.playing {
     row-gap: 8px;
   }
   .slot button {
-    width: clamp(26px, 18svh - 38px, 49px);
+    width: clamp(26px, 18svh - 32px, 49px);
     margin-bottom: 2px;
   }
   .slot {
@@ -505,9 +501,6 @@ main.playing {
     left: -24px;
     transform: rotate(-90deg);
     animation: none;
-  }
-  .draw {
-    margin-top: 7px;
   }
   .reading-progress {
     font-size: 12px;

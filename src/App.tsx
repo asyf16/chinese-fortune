@@ -165,7 +165,6 @@ function Board({
   const [celebrate, setCelebrate] = useState(false)
   const piles = useRef<(HTMLButtonElement | null)[]>([])
   const flight = useRef<HTMLDivElement>(null)
-  const drawButton = useRef<HTMLButtonElement>(null)
   const next = game.piles[game.active].down[0]
 
   useLayoutEffect(() => {
@@ -263,8 +262,7 @@ function Board({
     setCelebrate(false)
     setBusy(false)
     requestAnimationFrame(() => {
-      if (document.activeElement !== drawButton.current)
-        piles.current[game.active]?.focus({ preventScroll: true })
+      piles.current[game.active]?.focus({ preventScroll: true })
     })
   }
 
@@ -280,18 +278,9 @@ function Board({
           : `Draw from ${months[game.active]}`}
       </h1>
       <p className="reading-progress">
-        <span>
-          <b>✦</b> {zh ? '幸运月' : 'Lucky months'}{' '}
-          <strong>{game.lucky.length} / 12</strong>
-        </span>
-        <span
-          title={
-            zh ? '集齐四张 A，游戏结束' : 'The fourth ace ends the reading'
-          }
-        >
-          {zh ? '已抽到的 A' : 'Aces drawn'}{' '}
-          <strong>{game.piles[0].up.length} / 4</strong>
-        </span>
+        <b aria-hidden="true">✦</b>{' '}
+        {zh ? '已抽出的幸运月' : 'Lucky months drawn'}{' '}
+        <strong>{game.lucky.length}/12</strong>
       </p>
       <div className="grid">
         {game.piles.map(({ down, up }, i) => {
@@ -342,14 +331,6 @@ function Board({
           )
         })}
       </div>
-      <button
-        ref={drawButton}
-        className="primary draw"
-        onClick={pull}
-        aria-disabled={busy}
-      >
-        {zh ? '抽一张牌' : 'Draw a card'}
-      </button>
       {next && (
         <div ref={flight} className="flight">
           <span className="back" />
@@ -470,6 +451,13 @@ function App() {
   }, [])
   const rules = useRef<HTMLDialogElement>(null)
   const shuffled = cards !== deck
+  const startLabel = shuffled
+    ? zh
+      ? '算运势'
+      : 'Tell fortune'
+    : zh
+      ? '洗牌'
+      : 'Shuffle cards'
 
   async function mix() {
     void playSound('shuffle')
@@ -576,12 +564,12 @@ function App() {
                   ? '新年抽张牌，看看哪几个月你最走运。'
                   : 'Discover your luckiest months for the year ahead.'}
             </p>
-            <button
-              className="deck-action"
-              aria-disabled={stage === 'shuffling'}
-              onClick={start}
-            >
-              <span className="display" aria-hidden="true">
+            <div className="deck-action">
+              <label
+                className="display"
+                htmlFor="deck-start"
+                aria-hidden="true"
+              >
                 <span className="halo" />
                 <span className="pack">
                   {[-2, -1, 2, 1, 0].map((i) => (
@@ -596,30 +584,54 @@ function App() {
                     </span>
                   ))}
                 </span>
-              </span>
-              <span className="primary">
-                {shuffled
-                  ? zh
-                    ? '算运势'
-                    : 'Begin reading'
-                  : zh
-                    ? '洗牌'
-                    : 'Shuffle cards'}
-                <svg
-                  width="23"
-                  height="20"
-                  viewBox="0 0 24 20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+              </label>
+              <div className="actions">
+                {shuffled && (
+                  <button
+                    className="secondary"
+                    disabled={stage === 'shuffling'}
+                    onClick={mix}
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M3 12a9 9 0 1 0 3-6L3 9m0-6v6h6" />
+                    </svg>
+                    {zh ? '再洗一次' : 'Shuffle again'}
+                  </button>
+                )}
+                <button
+                  id="deck-start"
+                  className="primary"
+                  aria-label={startLabel}
+                  aria-disabled={stage === 'shuffling'}
+                  onClick={start}
                 >
-                  <path d="M3 10H21M14 3L21 10 14 17" />
-                </svg>
-              </span>
-            </button>
+                  {startLabel}
+                  <svg
+                    width="23"
+                    height="20"
+                    viewBox="0 0 24 20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 10H21M14 3L21 10 14 17" />
+                  </svg>
+                </button>
+              </div>
+            </div>
           </section>
         )}
         <div className="footer">
@@ -629,28 +641,6 @@ function App() {
                 ? '集齐四张牌就是幸运月。第四张 A 结束游戏。'
                 : 'Four matching cards make a lucky month. The fourth ace ends the reading.'}
             </p>
-          )}
-          {shuffled && (stage === 'ready' || stage === 'shuffling') && (
-            <button
-              className="help"
-              disabled={stage === 'shuffling'}
-              onClick={mix}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M3 12a9 9 0 1 0 3-6L3 9m0-6v6h6" />
-              </svg>
-              {zh ? '再洗一次' : 'Shuffle again'}
-            </button>
           )}
           <button className="help" onClick={() => rules.current?.showModal()}>
             <svg
@@ -700,7 +690,7 @@ function App() {
               ) : (
                 <>
                   Shuffle as often as you like. Tap{' '}
-                  <strong>Begin reading</strong> to deal four cards to each
+                  <strong>Tell fortune</strong> to deal four cards to each
                   month.
                 </>
               )}
@@ -708,12 +698,12 @@ function App() {
             <li>
               {zh ? (
                 <>
-                  从一月开始，点亮起的牌堆或<strong>抽一张牌</strong>
+                  从一月开始，点击<strong>亮起的牌堆</strong>抽牌
                   。抽到几就去几月，A、J、Q 分别代表一月、十一月、十二月。
                 </>
               ) : (
                 <>
-                  Tap the highlighted pile or <strong>Draw a card</strong>. Each
+                  Tap the <strong>highlighted pile</strong> to draw a card. Each
                   card leads to a month. A 4 goes to April, a jack to November
                   and a queen to December.
                 </>
